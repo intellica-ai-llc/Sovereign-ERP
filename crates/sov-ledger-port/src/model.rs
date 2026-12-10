@@ -4,7 +4,9 @@
 //! and every enabled action is applied from every reachable state (breadth first). Each step is
 //! checked for `LegalMove`, and each new state for I1 to I4.
 
-use crate::invariants::{check_invariants, check_legal_move, Invariant, InvariantViolation};
+#[cfg(feature = "fault-injection")]
+use crate::invariants::Invariant;
+use crate::invariants::{check_invariants, check_legal_move, InvariantViolation};
 use crate::{
     AccountId, AccountView, LedgerError, LedgerPort, NewTransfer, TransferId, TransferKind,
     TransferRecord,

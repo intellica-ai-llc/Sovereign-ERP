@@ -4,7 +4,9 @@
 //! - `doctor` check every prerequisite and print the exact fix for anything missing.
 //! - `dist`   build the release binary, package it with its checksum under `dist/`.
 //! - `sbom`   write a `CycloneDX` software bill of materials from `Cargo.lock` to `dist/`.
-//! - `ci`    format check, clippy (deny warnings), tests, docs (deny warnings), toolchain consistency.
+//! - `ci`    format check, clippy (deny warnings), tests, docs (deny warnings), toolchain consistency, supply chain.
+//! - `supply-chain` kernel crates keep zero third-party dependencies, then `cargo deny` (advisories, licences,
+//!   bans, sources) and `cargo audit` (ADR eng-0003, eng-0019).
 //! - `tools` download the pinned TLC (`tla2tools.jar`) into `.tools/` and verify its SHA-256.
 //! - `tlc`   model-check every spec in `formal/tla` and compare state counts with the recorded run.
 //! - `lean`  compile every proof in `formal/lean` (needs `lean` on `PATH`).
@@ -82,6 +84,7 @@ fn main() -> ExitCode {
     let task = env::args().nth(1).unwrap_or_default();
     let result = match task.as_str() {
         "ci" => ci(),
+        "supply-chain" => supply_chain(),
         "tools" => tools(),
         "tlc" => tlc(),
         "lean" => lean(),
@@ -92,7 +95,7 @@ fn main() -> ExitCode {
         "bench-transfer" => bench_transfer(),
         _ => {
             eprintln!(
-                "usage: cargo xtask <doctor|ci|tools|tlc|lean|dist|sbom|bench-fk|bench-transfer>"
+                "usage: cargo xtask <doctor|ci|supply-chain|tools|tlc|lean|dist|sbom|bench-fk|bench-transfer>"
             );
             return ExitCode::from(2);
         }
@@ -147,7 +150,100 @@ fn ci() -> Result<(), String> {
     run(cargo()
         .args(["doc", "--workspace", "--no-deps", "--locked"])
         .env("RUSTDOCFLAGS", "-D warnings"))?;
+    supply_chain()?;
+    if env::var_os("SOV_TEST_DATABASE_URL").is_none() {
+        println!(
+            "ci: NOTE: the PostgreSQL event-store tests were SKIPPED (no database configured). Run `bash scripts/pg-test.sh crash` for them; they are part of what the event store claims."
+        );
+    }
     println!("ci: all gates passed");
+    Ok(())
+}
+
+/// Crates allowed to depend on third-party code. Every other crate in `crates/` is kernel-pure: it
+/// depends only on other workspace crates (ADR eng-0003). Adding a name here needs an ADR.
+const THIRD_PARTY_ALLOWED: &[&str] = &["sov-eventstore-pg"];
+
+/// Third-party crate names in the output of `cargo tree --prefix none`: every line whose crate is not
+/// one of ours (workspace crates are all named `sov-*`).
+fn third_party(tree: &str) -> Vec<String> {
+    let mut found: Vec<String> = tree
+        .lines()
+        .filter_map(|l| l.split_whitespace().next())
+        .filter(|name| !name.starts_with("sov-"))
+        .map(str::to_owned)
+        .collect();
+    found.sort();
+    found.dedup();
+    found
+}
+
+/// Kernel crates have no third-party dependencies, checked on the real dependency graph.
+fn kernel_purity() -> Result<(), String> {
+    let mut names: Vec<String> = fs::read_dir(root().join("crates"))
+        .map_err(|e| format!("cannot read crates/: {e}"))?
+        .filter_map(Result::ok)
+        .filter(|e| e.path().join("Cargo.toml").is_file())
+        .filter_map(|e| e.file_name().into_string().ok())
+        .collect();
+    names.sort();
+    let mut violations = Vec::new();
+    for name in &names {
+        if THIRD_PARTY_ALLOWED.contains(&name.as_str()) {
+            continue;
+        }
+        let out = cargo()
+            .args([
+                "tree",
+                "-p",
+                name,
+                "--edges",
+                "normal,build",
+                "--prefix",
+                "none",
+                "--locked",
+            ])
+            .output()
+            .map_err(|e| format!("could not run cargo tree for {name}: {e}"))?;
+        if !out.status.success() {
+            return Err(format!("cargo tree failed for {name}"));
+        }
+        let extra = third_party(&String::from_utf8_lossy(&out.stdout));
+        if !extra.is_empty() {
+            violations.push(format!("{name} depends on {}", extra.join(", ")));
+        }
+    }
+    if violations.is_empty() {
+        println!("kernel purity: {} crates checked, no third-party dependencies outside {THIRD_PARTY_ALLOWED:?}", names.len());
+        Ok(())
+    } else {
+        Err(format!(
+            "kernel crates must have no third-party dependencies (ADR eng-0003): {}",
+            violations.join("; ")
+        ))
+    }
+}
+
+/// Supply-chain gates: kernel purity, then `cargo deny` and `cargo audit`.
+fn supply_chain() -> Result<(), String> {
+    kernel_purity()?;
+    for (tool, args) in [
+        ("cargo-deny", &["deny", "--locked", "check"][..]),
+        ("cargo-audit", &["audit", "--deny", "warnings"][..]),
+    ] {
+        if cargo()
+            .arg(args[0])
+            .arg("--version")
+            .output()
+            .map_or(true, |o| !o.status.success())
+        {
+            return Err(format!(
+                "{tool} is not installed; run `cargo install --locked cargo-deny cargo-audit` (or bash scripts/bootstrap.sh)"
+            ));
+        }
+        run(cargo().args(args))?;
+    }
+    println!("supply chain: kernel purity, cargo deny and cargo audit passed");
     Ok(())
 }
 
@@ -413,6 +509,8 @@ const TOOLS: &[Tool] = &[
     Tool { name: "cargo", command: "cargo", args: &["--version"], needed_for: "build and test", required: true, fix: "run `bash scripts/bootstrap.sh`" },
     Tool { name: "rustfmt", command: "cargo", args: &["fmt", "--version"], needed_for: "ci (format check)", required: true, fix: "`rustup component add rustfmt` (bootstrap.sh does this)" },
     Tool { name: "clippy", command: "cargo", args: &["clippy", "--version"], needed_for: "ci (lint check)", required: true, fix: "`rustup component add clippy` (bootstrap.sh does this)" },
+    Tool { name: "cargo-deny", command: "cargo", args: &["deny", "--version"], needed_for: "ci (supply chain)", required: true, fix: "`cargo install --locked cargo-deny` (bootstrap.sh does this)" },
+    Tool { name: "cargo-audit", command: "cargo", args: &["audit", "--version"], needed_for: "ci (supply chain)", required: true, fix: "`cargo install --locked cargo-audit` (bootstrap.sh does this)" },
     Tool { name: "git", command: "git", args: &["--version"], needed_for: "bench-fk, bench-transfer", required: false, fix: "`sudo apt-get install -y git`" },
     Tool { name: "curl", command: "curl", args: &["--version"], needed_for: "tools, bench-fk, bench-transfer", required: false, fix: "`sudo apt-get install -y curl`" },
     Tool { name: "java", command: "java", args: &["-version"], needed_for: "tlc (model checking)", required: false, fix: "`sudo apt-get install -y default-jre-headless`" },
@@ -649,7 +747,7 @@ fn dist() -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{lock_packages, parse_counts, sbom_json};
+    use super::{lock_packages, parse_counts, sbom_json, third_party};
 
     #[test]
     fn reads_tlc_summary_line() {
@@ -679,6 +777,14 @@ mod tests {
                 && a.contains("\"value\":\"workspace\"")
         );
         assert!(a.starts_with("{\"bomFormat\":\"CycloneDX\"") && a.trim_end().ends_with('}'));
+    }
+
+    #[test]
+    fn third_party_crates_are_found_in_a_dependency_listing() {
+        let tree = "sov-eventstore v0.1.0\nsov-evidence v0.1.0\npostgres v0.19.14\nbytes v1.12.2\nsov-sim v0.1.0\nbytes v1.12.2 (*)\n";
+        assert_eq!(third_party(tree), vec!["bytes", "postgres"]);
+        assert!(third_party("sov-a v0.1.0\nsov-b v0.1.0\n").is_empty());
+        assert!(third_party("").is_empty());
     }
 
     #[test]

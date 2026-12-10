@@ -704,7 +704,172 @@ pub fn maximo_shaped(seed: u64) -> Synthetic {
     }
 }
 
+/// Reference date used by [`maximo_governance`]: login activity is generated relative to it.
+pub const GOVERNANCE_AS_OF: &str = "2026-11-23";
+
+/// A synthetic Maximo *governance* export: the dictionary, script, interface and login tables that
+/// the readiness inventory and usage evidence read. The counts are fixed by construction so tests can
+/// check the inventory against ground truth: 3 custom object classes, 4 custom field classes,
+/// 5 TEXT-search fields, 2 custom-class actions, 12 scripts (8 JavaScript, 4 Jython, 2 Rhino-style,
+/// 1 JDK-internal), 3 JMS or SOAP endpoints; 120 users of whom 100 are enabled, with 60, 75 and 90
+/// enabled users active within 90, 180 and 365 days of [`GOVERNANCE_AS_OF`] and 10 never seen.
+///
+/// Only the seed-dependent details (times of day, exact day offsets inside each band) vary.
+/// **Synthetic: it validates the code paths, not Maximo's real data (arc42 RK37).**
+#[must_use]
+pub fn maximo_governance(seed: u64) -> Vec<Table> {
+    let Some(as_of) = crate::usage::Day::parse(GOVERNANCE_AS_OF) else {
+        return Vec::new();
+    };
+    let mut tables = governance_dictionary();
+    tables.extend(governance_scripts_and_interfaces());
+    tables.extend(governance_users(&mut Rng::new(seed), as_of));
+    tables
+}
+
+const GOVERNANCE_OBJECTS: [&str; 14] = [
+    "ASSET",
+    "WORKORDER",
+    "LOCATIONS",
+    "PO",
+    "PR",
+    "INVENTORY",
+    "ITEM",
+    "INVOICE",
+    "SR",
+    "PM",
+    "JOBPLAN",
+    "LABOR",
+    "COMPANIES",
+    "PERSON",
+];
+
+fn governance_dictionary() -> Vec<Table> {
+    let mut objects = Builder::new("MAXOBJECT", &["OBJECTNAME", "CLASSNAME"]);
+    for (i, n) in GOVERNANCE_OBJECTS.iter().enumerate() {
+        // Objects 1, 6 and 11 are customised.
+        let class = if i % 5 == 1 {
+            format!("com.acme.maximo.app.{}.{}SetX", n.to_lowercase(), n)
+        } else {
+            format!("psdi.app.{}.{}Set", n.to_lowercase(), n)
+        };
+        objects.push(vec![v(n), v(class)]);
+    }
+
+    let mut attrs = Builder::new(
+        "MAXATTRIBUTE",
+        &["OBJECTNAME", "ATTRIBUTENAME", "SEARCHTYPE", "CLASSNAME"],
+    );
+    let types = ["WILDCARD", "EXACT", "NONE"];
+    for i in 0..40usize {
+        let object = GOVERNANCE_OBJECTS[i % GOVERNANCE_OBJECTS.len()];
+        let search = if i % 8 == 3 { "TEXT" } else { types[i % 3] };
+        let class = match i % 10 {
+            7 => Some(format!("com.acme.maximo.fld.Fld{i}")),
+            2 => Some(format!("psdi.app.common.Fld{i}")),
+            _ => None,
+        };
+        attrs.push(vec![v(object), v(format!("ATTR{i:02}")), v(search), class]);
+    }
+
+    let mut actions = Builder::new("ACTION", &["ACTION", "TYPE", "VALUE"]);
+    let acts: [(&str, &str, &str); 10] = [
+        ("NOTIFY", "APPACTION", "WOSTATUS"),
+        ("CUSTA", "CUSTOM", "com.acme.maximo.action.CloseOut"),
+        ("CUSTB", "CUSTOM", "com.acme.maximo.action.Escalate"),
+        ("BASEC", "CUSTOM", "psdi.action.Notify"),
+        ("A5", "APPACTION", "ASSETMOVE"),
+        ("A6", "APPACTION", "WOAPPR"),
+        ("A7", "GROUP", ""),
+        ("A8", "APPACTION", "POAPPR"),
+        ("A9", "APPACTION", "PRAPPR"),
+        ("A10", "APPACTION", "SRCLOSE"),
+    ];
+    for (a, t, val) in acts {
+        actions.push(vec![v(a), v(t), v(val)]);
+    }
+    vec![objects.build(), attrs.build(), actions.build()]
+}
+
+fn governance_scripts_and_interfaces() -> Vec<Table> {
+    let mut scripts = Builder::new("AUTOSCRIPT", &["AUTOSCRIPT", "SCRIPTLANGUAGE", "SOURCE"]);
+    for i in 1..=12usize {
+        let (lang, source) = match i {
+            3 => ("js", "importPackage(Packages.psdi.mbo);"),
+            5 => ("js", "importClass(Packages.psdi.server.MXServer);"),
+            7 => ("jython", "from sun.misc import BASE64Encoder"),
+            i if i % 3 == 0 => ("jython", "service.log('ok')"),
+            _ => ("js", "service.log('ok');"),
+        };
+        scripts.push(vec![v(format!("SCRIPT{i:02}")), v(lang), v(source)]);
+    }
+
+    let mut endpoints = Builder::new("MAXENDPOINT", &["ENDPOINTNAME", "HANDLERNAME"]);
+    for (n, h) in [
+        ("EP_HTTP1", "HTTP"),
+        ("EP_JMS1", "JMS"),
+        ("EP_JMS2", "JMS"),
+        ("EP_SOAP1", "WEBSERVICE"),
+        ("EP_FILE", "FLATFILE"),
+    ] {
+        endpoints.push(vec![v(n), v(h)]);
+    }
+
+    let counted = |name: &'static str, col: &'static str, prefix: &str, n: usize| {
+        let mut b = Builder::new(name, &[col]);
+        for i in 1..=n {
+            b.push(vec![v(format!("{prefix}{i:02}"))]);
+        }
+        b.build()
+    };
+    vec![
+        scripts.build(),
+        endpoints.build(),
+        counted("SCRIPTLAUNCHPOINT", "LAUNCHPOINTNAME", "LP", 15),
+        counted("ESCALATION", "ESCALATION", "ESC", 6),
+        counted("WFPROCESS", "PROCESSNAME", "WF", 9),
+        counted("MAXIFACEIN", "IFACENAME", "IN", 7),
+        counted("MAXIFACEOUT", "IFACENAME", "OUT", 9),
+    ]
+}
+
+fn governance_users(rng: &mut Rng, as_of: crate::usage::Day) -> Vec<Table> {
+    let mut users = Builder::new("MAXUSER", &["USERID", "STATUS"]);
+    let mut log = Builder::new("LOGINTRACKING", &["USERID", "ATTEMPTDATE", "ATTEMPTRESULT"]);
+    for i in 1..=120usize {
+        let id = format!("USER{i:03}");
+        users.push(vec![
+            v(&id),
+            v(if i <= 100 { "ACTIVE" } else { "INACTIVE" }),
+        ]);
+        // Days since the user's last successful login, by band.
+        let last = match i {
+            1..=60 => Some(1 + pick(rng, 30)),
+            61..=75 => Some(100 + pick(rng, 70)),
+            76..=90 => Some(200 + pick(rng, 150)),
+            91..=100 => None,
+            _ => Some(20 + pick(rng, 40)),
+        };
+        let Some(last) = last else { continue };
+        for (k, gap) in [0usize, 7, 31].iter().enumerate() {
+            let day = as_of.minus(u32::try_from(last + gap).unwrap_or(0));
+            let time = format!("{:02}:{:02}:00", pick(rng, 24), pick(rng, 60));
+            let result = if k == 1 { "LOGOUT" } else { "LOGIN" };
+            log.push(vec![v(&id), v(format!("{} {time}", day.iso())), v(result)]);
+        }
+    }
+    // One failed attempt more than a year back shows the log reaches that far; failures are not activity.
+    let early = as_of.minus(386).iso();
+    log.push(vec![
+        v("USER091"),
+        v(format!("{early} 03:00:00")),
+        v("FAILED"),
+    ]);
+    vec![users.build(), log.build()]
+}
+
 #[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::panic)]
 mod tests {
     use super::*;
 
@@ -739,5 +904,56 @@ mod tests {
             .zip(&col("SITEID").values)
             .collect();
         assert_eq!(pairs.len(), 300, "ASSETNUM with SITEID is unique");
+    }
+
+    #[test]
+    fn governance_fixture_matches_its_ground_truth() {
+        use crate::readiness::{assess as inventory, Outcome};
+        use crate::usage::{assess as usage, Day, UsageOutcome};
+        let tables = super::maximo_governance(7);
+        let inv = inventory(&tables);
+        assert_eq!(
+            inv.assessed(),
+            inv.findings.len(),
+            "every rule has its table"
+        );
+        let count = |id: &str| match &inv
+            .findings
+            .iter()
+            .find(|f| f.rule.id == id)
+            .unwrap()
+            .outcome
+        {
+            Outcome::Found { count, .. } => *count,
+            Outcome::NotAssessable(w) => panic!("{w}"),
+        };
+        assert_eq!(count("CUST-OBJECT-CLASS"), 3);
+        assert_eq!(count("CUST-FIELD-CLASS"), 4);
+        assert_eq!(count("CUST-ACTION-CLASS"), 2);
+        assert_eq!(count("TEXT-SEARCH"), 5);
+        assert_eq!(count("SCRIPT-JAVASCRIPT"), 8);
+        assert_eq!(count("SCRIPT-JYTHON"), 4);
+        assert_eq!(count("SCRIPT-RHINO-IMPORTS"), 2);
+        assert_eq!(count("SCRIPT-JDK-INTERNALS"), 1);
+        assert_eq!(count("IFACE-JMS-SOAP"), 3);
+        assert_eq!(count("COUNT-SCRIPTS"), 12);
+        assert_eq!(count("COUNT-LAUNCHPOINTS"), 15);
+
+        for seed in [1u64, 7, 99] {
+            let t = super::maximo_governance(seed);
+            let UsageOutcome::Assessed(u) = usage(&t, Day::parse(super::GOVERNANCE_AS_OF).unwrap())
+            else {
+                panic!("usage not assessed");
+            };
+            assert_eq!(
+                (u.users, u.enabled, u.never_seen, u.failed_rows),
+                (120, 100, 10, 1),
+                "seed {seed}"
+            );
+            let active: Vec<usize> = u.windows.iter().map(|w| w.active).collect();
+            assert_eq!(active, vec![60, 75, 90], "seed {seed}");
+            assert!(u.windows.iter().all(|w| w.conclusive), "seed {seed}");
+        }
+        assert_eq!(super::maximo_governance(3), super::maximo_governance(3));
     }
 }

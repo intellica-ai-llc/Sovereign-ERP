@@ -14,6 +14,8 @@ pub mod audit;
 pub mod discovery;
 pub mod eval;
 pub mod maximo;
+pub mod readiness;
 pub mod reconcile;
 pub mod synth;
 pub mod table;
+pub mod usage;

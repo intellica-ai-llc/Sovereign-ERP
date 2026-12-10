@@ -42,7 +42,7 @@ crates/
   sov-sync/              offline field replication core: verified state-based CRDT (eng-0011)
   sov-evidence/          dependency-free SHA-256 for reproducible reports (eng-0014)
   sov-sim/               deterministic clock and entropy for simulation testing
-xtask/                cargo xtask <doctor|ci|tools|tlc|lean|dist|sbom|bench-fk|bench-transfer>
+xtask/                cargo xtask <doctor|ci|supply-chain|tools|tlc|lean|dist|sbom|bench-fk|bench-transfer>
 bench/                benchmark converters: OFBiz, SQLite sample databases, name obfuscator
 formal/               TLA+ specs and Lean proofs, checked in CI
 scripts/bootstrap.sh  one-command setup of a fresh machine

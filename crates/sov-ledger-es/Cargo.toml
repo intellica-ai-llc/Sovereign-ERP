@@ -1,0 +1,18 @@
+[package]
+name = "sov-ledger-es"
+description = "Event-sourced ledger (foundation F2): the Ledger Port implemented on the hash-chained event store, with verified recovery, safe concurrent writers and retry-safe commands (ADR eng-0020)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[dependencies]
+sov-eventstore.workspace = true
+sov-ledger-port.workspace = true
+
+[dev-dependencies]
+sov-sim.workspace = true
+
+[lints]
+workspace = true

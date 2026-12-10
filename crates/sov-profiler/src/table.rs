@@ -63,6 +63,29 @@ impl Table {
         self.columns.first().map_or(0, |c| c.values.len())
     }
 
+    /// Writes the table as tab-separated text that [`Table::from_tsv`] reads back: a header line, then
+    /// one line per row, `NULL` as the two characters `\N`.
+    #[must_use]
+    pub fn to_tsv(&self) -> String {
+        let mut out = self
+            .columns
+            .iter()
+            .map(|c| c.name.as_str())
+            .collect::<Vec<_>>()
+            .join("\t");
+        out.push('\n');
+        for r in 0..self.row_count() {
+            let row: Vec<&str> = self
+                .columns
+                .iter()
+                .map(|c| c.values.get(r).and_then(|v| v.as_deref()).unwrap_or("\\N"))
+                .collect();
+            out.push_str(&row.join("\t"));
+            out.push('\n');
+        }
+        out
+    }
+
     /// Reads tab-separated text: a header line, then one line per row; the two characters `\N`
     /// mean `NULL`. Blank trailing lines are ignored.
     ///
@@ -112,6 +135,14 @@ impl Table {
 #[cfg(test)]
 mod tests {
     use super::{Table, TableError};
+
+    #[test]
+    fn tsv_written_then_read_is_the_same_table() {
+        let t = Table::from_tsv("T", "A\tB\n1\t\\N\n\\N\tx\n2\ty\n").unwrap();
+        let text = t.to_tsv();
+        assert_eq!(text, "A\tB\n1\t\\N\n\\N\tx\n2\ty\n");
+        assert_eq!(Table::from_tsv("T", &text).unwrap(), t);
+    }
 
     #[test]
     fn reads_values_and_nulls() {

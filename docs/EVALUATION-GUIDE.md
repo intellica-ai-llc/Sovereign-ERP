@@ -37,6 +37,15 @@ The tool reads a **directory of `.tsv` files, one per table**. The file name (wi
 ```
 Each relationship line shows `FK_TABLE(cols) -> REF_TABLE(cols)`, where it came from (`dictionary`, `inferred` or `both`), whether it is `many-to-one` or `one-to-one`, and **orphans** (rows whose key matches nothing). `REVIEW` means the data could not settle something and a person should confirm. `Not understood` lists dictionary clauses outside the supported subset, with the reason. Tables cut by the row limit are named in the report: results for them come from their first rows only.
 
+### 4b. Customisation and licence-usage inventory (Maximo)
+
+```sh
+./sov demo --export-inventory ./gov           # synthetic governance tables, to see the output first
+./sov inventory ./gov --as-of 2026-11-23      # customisations, MAS readiness, licence usage
+./sov inventory ./your-export --as-of 2026-11-23 --json
+```
+Give it a read-only export of the Maximo tables it reads (`MAXOBJECT`, `MAXATTRIBUTE`, `ACTION`, `AUTOSCRIPT`, `SCRIPTLAUNCHPOINT`, `ESCALATION`, `WFPROCESS`, `MAXIFACEIN`, `MAXIFACEOUT`, `MAXENDPOINT`, `MAXUSER`, `LOGINTRACKING`), one `.tsv` per table. Anything it cannot assess because a table or column is missing is listed under **NOT ASSESSED**, never counted as zero. The usage section needs `--as-of`, an explicit date, so the report is reproducible. It prints names of configuration objects and counts, never script source, row contents or user identifiers. Table and column names follow IBM's documented data dictionary and have not been checked against a real export: **please tell us every rule that reports "not in the export" for a table you do have.**
+
 ## 5. Check stored balances against transactions
 
 ```sh

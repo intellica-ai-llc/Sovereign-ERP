@@ -1,7 +1,8 @@
 //! The `sov` command-line tool (evaluation build).
 //!
 //! Commands: `profile` (learn relationships from table exports and reconcile them with a Maximo
-//! dictionary), `audit` (re-derive stored balances from transactions), `demo` (a self-contained tour on
+//! dictionary), `inventory` (customisation and MAS-readiness inventory plus licence-usage evidence
+//! from a Maximo database export), `audit` (re-derive stored balances from transactions), `demo` (a self-contained tour on
 //! a synthetic database), `digest` (SHA-256 of a file, so downloads can be verified without other
 //! tools), `version`, `help`.
 //!
@@ -10,6 +11,7 @@
 //! input gives byte-identical output and the same report digest.
 
 mod demo;
+mod inventory;
 mod load;
 mod report;
 
@@ -64,11 +66,17 @@ USAGE
       Read every <DIR>/*.tsv (header line, then rows; \\N means NULL) as a table, find relationships,
       and reconcile them with a Maximo MAXRELATIONSHIP dictionary (FILE, or a table named
       MAXRELATIONSHIP in <DIR>). Reports provenance, key direction, cardinality and orphan rows.
+  sov inventory <DIR> [--as-of YYYY-MM-DD] [--max-rows N] [--json]
+      Read a Maximo database export (MAXOBJECT, MAXATTRIBUTE, ACTION, AUTOSCRIPT, MAXENDPOINT, MAXUSER,
+      LOGINTRACKING and friends) and report the customisations a move to MAS 9.1 must deal with, plus,
+      given a reference date, how many enabled users were actually active. Identifiers and counts only;
+      anything it cannot assess is listed, never counted as zero.
   sov audit <DIR> --tx TABLE --tx-keys A,B --tx-amount COL --bal TABLE --bal-keys A,B --bal-amount COL
       Re-derive each stored balance from its transactions and list the differences.
-  sov demo [--export DIR]
-      Run a self-contained tour on a synthetic Maximo-shaped database. --export writes that database
-      as TSV files you can feed to `sov profile`.
+  sov demo [--export DIR] [--export-inventory DIR]
+      Run a self-contained tour on synthetic Maximo-shaped data. --export writes the database as TSV
+      files you can feed to `sov profile`; --export-inventory writes the governance tables for
+      `sov inventory DIR --as-of 2026-11-23`.
   sov digest <FILE>
       Print the SHA-256 of a file.
   sov version | sov help
@@ -83,7 +91,9 @@ struct Args {
     flags: HashMap<String, Option<String>>,
 }
 
-const VALUE_FLAGS: [&str; 10] = [
+const VALUE_FLAGS: [&str; 12] = [
+    "as-of",
+    "export-inventory",
     "dictionary",
     "max-rows",
     "export",
@@ -145,7 +155,7 @@ pub fn run(args: &[String]) -> Outcome {
     match command.as_str() {
         "version" | "--version" | "-V" => Outcome::ok(format!("{VERSION}\n")),
         "help" | "--help" | "-h" => Outcome::ok(HELP.to_owned()),
-        "profile" | "audit" | "demo" | "digest" => match parse(rest) {
+        "profile" | "inventory" | "audit" | "demo" | "digest" => match parse(rest) {
             Ok(parsed) => dispatch(command, &parsed),
             Err(message) => Outcome::usage(&message),
         },
@@ -156,8 +166,12 @@ pub fn run(args: &[String]) -> Outcome {
 fn dispatch(command: &str, args: &Args) -> Outcome {
     let result = match command {
         "profile" => profile(args),
+        "inventory" => inventory_command(args),
         "audit" => audit(args),
-        "demo" => demo::run(args.value("export").map(Path::new)),
+        "demo" => demo::run(
+            args.value("export").map(Path::new),
+            args.value("export-inventory").map(Path::new),
+        ),
         _ => digest(args),
     };
     match result {
@@ -205,6 +219,97 @@ fn profile(args: &Args) -> Result<String, CliError> {
     } else {
         report::render_text(&report)
     })
+}
+
+fn parse_as_of(v: &str) -> Result<sov_profiler::usage::Day, String> {
+    sov_profiler::usage::Day::parse(v)
+        .filter(|_| v.len() == 10)
+        .ok_or_else(|| format!("--as-of must be a real date written YYYY-MM-DD, got {v:?}"))
+}
+
+/// Everything `sov inventory` needs once the tables are in memory.
+fn render_inventory(
+    tables: &[sov_profiler::table::Table],
+    truncated: &[String],
+    as_of: Option<sov_profiler::usage::Day>,
+    json: bool,
+) -> String {
+    let found = sov_profiler::readiness::assess(tables);
+    let usage = as_of.map(|d| sov_profiler::usage::assess(tables, d));
+    let inputs = inventory::Inputs {
+        tables: tables.len(),
+        rows: tables
+            .iter()
+            .map(sov_profiler::table::Table::row_count)
+            .sum(),
+        truncated,
+        inventory: &found,
+        usage: usage.as_ref(),
+    };
+    if json {
+        inventory::render_json(&inputs)
+    } else {
+        inventory::render_text(&inputs)
+    }
+}
+
+fn inventory_command(args: &Args) -> Result<String, CliError> {
+    let dir = one_dir(args)?;
+    // Login logs are large and silently dropping rows would corrupt the usage windows, so the default
+    // is no cap; an explicit --max-rows is honoured and reported.
+    let max_rows = match args.value("max-rows") {
+        Some(v) => v.parse::<usize>().map_err(|_| {
+            CliError::Usage(format!("--max-rows must be a whole number, got {v:?}"))
+        })?,
+        None => usize::MAX,
+    };
+    let as_of = args
+        .value("as-of")
+        .map(|v| parse_as_of(v).map_err(CliError::Usage))
+        .transpose()?;
+    let loaded = load::tables(Path::new(dir), max_rows)?;
+    Ok(render_inventory(
+        &loaded.all,
+        &loaded.truncated,
+        as_of,
+        args.flags.contains_key("json"),
+    ))
+}
+
+/// Runs `sov inventory` on tab-separated files that are already in memory, as `(file name, text)`
+/// pairs. This is the entry point of the browser build, which has no file system; it produces
+/// byte-identical output to the command line for the same files. Names ending in `.tsv` (any case,
+/// any folder prefix) are used, sorted by name; other files are ignored.
+///
+/// # Errors
+/// If no `.tsv` file is given, a file is malformed, or `as_of` is not a real `YYYY-MM-DD` date.
+pub fn inventory_from_files(
+    files: &[(String, String)],
+    as_of: Option<&str>,
+    json: bool,
+) -> Result<String, String> {
+    let mut named: Vec<(&str, &str)> = files
+        .iter()
+        .filter_map(|(name, text)| {
+            let base = name.rsplit(['/', '\\']).next().unwrap_or(name);
+            let stem_len = base.len().checked_sub(4)?;
+            let (stem, ext) = (base.get(..stem_len)?, base.get(stem_len..)?);
+            (ext.eq_ignore_ascii_case(".tsv") && !stem.is_empty()).then_some((stem, text.as_str()))
+        })
+        .collect();
+    named.sort_by(|a, b| a.0.cmp(b.0));
+    if named.is_empty() {
+        return Err("no .tsv files were provided".to_owned());
+    }
+    let mut tables = Vec::with_capacity(named.len());
+    for (name, text) in named {
+        tables.push(
+            sov_profiler::table::Table::from_tsv(name, text)
+                .map_err(|e| format!("{name}.tsv: {e}"))?,
+        );
+    }
+    let as_of = as_of.map(parse_as_of).transpose()?;
+    Ok(render_inventory(&tables, &[], as_of, json))
 }
 
 fn audit(args: &Args) -> Result<String, CliError> {

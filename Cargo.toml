@@ -14,6 +14,10 @@ repository = "https://github.com/intellica-ai-llc/Sovereign-ERP"
 
 [workspace.dependencies]
 sov-sim = { path = "crates/sov-sim" }
+sov-evidence = { path = "crates/sov-evidence" }
+sov-eventstore = { path = "crates/sov-eventstore" }
+sov-eventstore-pg = { path = "crates/sov-eventstore-pg" }
+sov-ledger-es = { path = "crates/sov-ledger-es" }
 sov-period-controller = { path = "crates/sov-period-controller" }
 sov-ledger-port = { path = "crates/sov-ledger-port" }
 

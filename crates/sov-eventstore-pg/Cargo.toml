@@ -1,0 +1,24 @@
+[package]
+name = "sov-eventstore-pg"
+description = "PostgreSQL backend for the event store: the schema enforces append-only history and the hash chain; this crate drives it and must pass the same conformance suite as the in-memory reference (ADR eng-0018, eng-0019)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[dependencies]
+sov-eventstore.workspace = true
+sov-evidence.workspace = true
+# The project's first third-party dependency (ADR eng-0019): the synchronous PostgreSQL driver, with TLS
+# left off until the transport decision is made. It sits outside the verified kernel; whatever it returns
+# is re-checked by the chain verifier.
+postgres = { version = "0.19", default-features = false }
+
+[dev-dependencies]
+sov-ledger-es.workspace = true
+sov-ledger-port.workspace = true
+sov-sim.workspace = true
+
+[lints]
+workspace = true

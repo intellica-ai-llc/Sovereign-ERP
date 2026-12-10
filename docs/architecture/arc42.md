@@ -2,11 +2,13 @@
 
 | | |
 |---|---|
-| **Version** | 0.8 (Round 7 amendments) |
-| **Date** | 2026-10-26 |
+| **Version** | 1.0-rc2, checkpoint cp2 (design-freeze candidate: repository baseline v0.8, amendments 1 to 19 dispositioned, Round 8 research in Appendix O) |
+| **Date** | 2026-12-04 |
 | **Owner** | Damain Peter Ramsajan, Intellica AI |
 | **Status** | Draft for review. No code until the Definition of Ready (Appendix C) is met |
 | **Evidence grades** | **[S]** strong (standard, peer-reviewed or multiple independent sources) · **[M]** moderate (single reputable source or preprint) · **[V]** vendor, press or self-reported · **[H]** our hypothesis, unvalidated |
+
+**Precedence (v1.0-rc1).** Appendix O is normative and prevails over earlier text where they conflict, until it is folded into the sections (O.9). Lineage warning: later versions produced in earlier chats are not in this repository and have not been merged (see Appendix O, status note).
 
 Previous versions: v0.1 (Claude Doc), v0.2 to v0.7 (Rounds 1 to 6). **This file is self-contained**: sources, ontology summary, kernel, governance and period-close specifications (with checked Lean and TLA+ artefacts), legal-gate matrix, threat model, discovery kit, ingestion and scheduling spikes, counsel brief and Trinidad and Tobago market facts are in Appendices B to N. Requirement IDs use `R`; risk IDs use `RK`.
 
@@ -37,6 +39,8 @@ A next-generation ERP and enterprise asset management (EAM) platform that can re
 | CMMS / EAM | MaintainX, Limble, UpKeep, Fiix (SMB and mid-market, mobile-first); IBM Maximo (enterprise) | Work management; AI often gated behind premium tiers **[V]** | Enterprise-grade EAM with finance and procurement in one verified, sovereign stack |
 | Integrated asset-intensive ERP + EAM | **IFS Cloud** (ERP, EAM, APM and field service on one data model; named a leader in the 2026 IDC MarketScape for AI-enabled asset-intensive EAM; reported 25% ARR growth in H1 2026; agentic platform IFS Loops with a claimed 60% of agentic transactions fully automated; Migration Accelerator Service for SAP customers; partnerships with Siemens and AVEVA; pricing is not published, and third-party estimates put subscriptions at roughly USD 100 to 300 per user per month by user type, mid-market implementation services at roughly USD 100,000 to 400,000 over 6 to 12 months, and complex industrial estates at 1 to 2.5 times first-year software fees in services **[V, estimates, not IFS price lists]**). **Hexagon HxGN EAM** (Infor EAM acquired 2021; APM via Itus Digital 2024) | Asset lifecycle platform with services-led co-creation (Nexus Black) **[V, company-reported]** | Services-led migration. Managed cloud is the default; a customer-hosted Remote option (virtual machine with MicroK8s, documented air-gapped installation) is positioned for defence and data-residency cases and needs customer operations skills; deployment directly on a customer's own Kubernetes cluster was described by an IFS employee in March 2025 as neither announced nor supported **[M, vendor community forum]**. No verified-ledger story found. **IFS is the incumbent to beat in our niche** |
 | AI-native ERP modernisation and migration automation | **Tessera Labs** ($60M led by Andreessen Horowitz, announced May 2026; co-founders a young AI researcher and a former SAP executive; reported Fortune 500 customers in manufacturing, technology, retail, consumer goods and utilities; vendor-agnostic multi-agent platform for migration, custom-code analysis, data harmonisation and documentation; claims timelines cut from years to weeks and costs by more than half). **Trope** (YC Summer 2026; two founders; agent-driven, fixed-fee delivery for ERP implementation partners and mid-market ERPs; a data aggregator lists a $125,000 seed). Also Mechanical Orchard, Isoform and Epicor Ascend | Attack the systems-integrator model **[V; claims are company-reported]** | Neither Tessera nor Trope sells a replacement ERP; they automate work around SAP, Oracle, NetSuite and others, and say they are not replacing those systems. They validate buyer demand and raise the bar on governance evidence (traceability, testing evidence, approval gates). They are more likely partners or channels than rivals for now; watch for expansion into EAM |
+| Migration validation inside incumbent ecosystems | **SAP with Palantir AIP** (SAP lists Palantir as an endorsed migration app; claimed 96% validation accuracy within hours, 99.8% within two weeks, 35%+ lower effort), **SNP**, **Deloitte** **[V]** | Continuous validation toward SAP targets, auditability as a selling point | Source- and target-bound. Our answer is a neutral, offline-verifiable Evidence Pack that works for any source or target (Appendix O, U1) |
+| Maximo incumbent AI and mid-market alternatives | **IBM MAS 9.1** (AI Service, NL2OSLC, agent on open-weight models); **Facilio, L2L, Archdesk, OXmaint, Limble, eMaint** (switching pitches, 4 to 8 week claims, copilots, one MCP integration) **[V]** | Keep Maximo customers or win them with ease of use | MCP or agent access is table stakes, not a moat; they publish speed claims without protocols (Appendix O, G7, G8, O.5) |
 | ERP-agnostic AI overlays | ChatFin and similar vendors layer agentic finance automation over SAP, Oracle, NetSuite and Workday without replacing them | Give existing ERPs AI features without a migration **[V]** | This is the **overlay objection** to our whole thesis: why replace when you can overlay? See 0.2a |
 | Open-source ERP | Odoo (open-core: LGPL community edition plus proprietary Enterprise; General Atlantic's January 2026 follow-on investment reportedly valued it at about EUR 7 billion; thousands of partners), ERPNext/Frappe (fully AGPL; revenue from hosting, support and services); Mordor Intelligence estimates the open-source ERP market at about USD 5.3 billion in 2026 | Breadth, low licence cost, community distribution **[V]** | No EAM or asset-intensive depth, no verified kernel, AI mostly third-party add-ons. Their models show what trust and distribution an open approach can buy (ADR 032) |
 | Overlay vendors | Billing and revenue-recognition tools that delay ERP replacement | Fix pain without migrating | Our Wave 0 competes here first, then expands |
@@ -57,6 +61,7 @@ A next-generation ERP and enterprise asset management (EAM) platform that can re
 | M6 | **Replay-derived agent evaluation corpus**: every onboarding yields a private, ground-truth task suite built from the customer's own history (what people actually posted, approved and scheduled) | Lets us measure and raise agent reliability (pass^k, policy adherence) on real ERP work, which public benchmarks do not cover; improves with each customer | Public benchmarks show weak reliability: frontier agents pass under half of a finance-and-accounting workflow benchmark, and reliability decays over repeated runs **[M]**. The corpus advantage itself is **[H]** |
 | M7 | **Customisation-pattern catalogue**: a growing library of how Maximo (later other) customisations map to canonical rules, with tests | Turns the most dreaded part of every migration into reusable assets | IBM community migration guidance makes customisation inventory and refactoring central to MAS migration **[M]**. Catalogue value **[H]** |
 | M8 | **Labelled failure-mode corpus and curated failure libraries**: confirmed failure-mode labels, asset-class libraries and FMEA templates built through the Data Doctor with expert confirmation | Makes prognostics useful from day one and improves with every onboarding; competitors with unlabelled history cannot match it | Fine-tuned LLM failure-mode classification beat a conventional classifier (F1 0.80 versus 0.60) in one study **[M]**; corpus value **[H]**; only patterns, never customer data, may be retained |
+| M9 | **Independent Evidence Pack and verified replay** as the neutral proof format (Appendix O, U1) | Auditors and buyers can re-run and independently verify; a corpus of replays accumulates | Demand signals are vendor-reported **[V]**; design **[H]**; ranked first in Appendix O.6 |
 | Not a moat | LLM agents per se, chat UI, generic dashboards | Commoditising quickly | |
 
 ### 0.4 Beachheads (low-hanging fruit), ranked
@@ -121,6 +126,7 @@ Oracle, Microsoft and IBM Maximo are different categories. "Completely replace" 
 | D7 | Round 6 (economics and go-to-market, competitor teardown, Trinidad and Tobago market facts) proceeds as a single-file deliverable while the GitHub connector is being set up (recorded 2026-10-26) | Connector guidance was given in chat; repository upload stays manual until it works |
 | D8 | **Product-first**: forget pricing and go-to-market for now; put research and design effort into making the best possible product (recorded 2026-10-26) | Commercial sections are parked; Definition of Ready item on pilots is suspended |
 | D9 | **"Whatever we can connect to we can build"**: connectivity is a first-class architectural capability | Connectivity Fabric (Section 5.2, 8.16, ADR 038); standards alignment (AAS, OPC UA, MQTT Sparkplug B, IEC CIM, ISO 20022 expected) |
+| D10 | **Complete, production-grade replacement; ten-year horizon** (recorded 2026-11-27): the goal is a full replacement for Oracle-class ERP and for Maximo, for customers in the Caribbean, Canada and the United States. No reduced-scope or minimum-viable product. Waves (Section 4) are delivery order, not limits on scope, and every wave ships production-grade. Better than the incumbents in every way, each claim measured (ADR 056) | Replaces any earlier language that treated a single customer segment as the scope. Sequencing is by dependency and risk, not by ambition. Customer segment order stays open; Maximo remains the first replacement target (D3) |
 
 ### 0.8 Unblocking Log (Round 5)
 
@@ -139,6 +145,8 @@ Oracle, Microsoft and IBM Maximo are different categories. "Completely replace" 
 ### 0.9 Where We Are Ahead and Where We Are Behind
 
 **Ahead (design choices that legacy vendors cannot adopt quickly because of their dependencies):** an immutable event core with a derived ledger rather than mutable tables; bitemporal reporting by construction; extension through verified rule packs instead of modifying the core (the root cause of customisation debt); agents inside the permission and policy kernel from day one rather than bolted on through APIs that vendors now restrict; ingestion, behavioural capture and equivalence replay as the product's front door; a small, single-binary-style footprint with local models; one event model shared by server, mobile and edge, so offline field work is not a separate product; hybrid post-quantum cryptography from the start.
+
+**Round 8 additions (Appendix O):** verified *code* (not only models) through a Rust-to-Lean chain, an independently verifiable Evidence Pack with a witnessed local log, a constrained local adjudicator for discovery, and a policy-complete agent kernel are the upgrades that widen the lead; all are designed, none is built or measured on real Maximo data.
 
 **Behind (and not fixable by design alone):** functional breadth (statutory, payroll and tax localisation, industry packs), references and auditor acceptance, partner and channel ecosystem, sales capacity, and capital. IFS, Oracle, SAP, Microsoft and well-funded startups have years of coverage and thousands of customers. Our plan treats these gaps as the reason for a narrow wedge (Wave 0, Maximo estates, a few jurisdictions), not as something to hide.
 
@@ -586,6 +594,40 @@ MCP and A2A remain the wire protocols; session-type-style checks on agent choreo
 | **045** | Technician copilot is extractive-first with cited source spans and safe refusal | Proposed | Safety vs fluency |
 | **046** | Deterministic simulation testing: runtime abstraction compatible with madsim and turmoil from day one | Proposed | Discipline and tooling cost vs reproducible failures |
 | **047** | Standards alignment: AAS submodels and IEC CIM profiles as import and export formats; OPC UA and MQTT Sparkplug B ingestion | Proposed | Breadth of standards vs depth per standard |
+| **048** | Evidence Pack v1: statement classes, canonical deterministic encoding, signed envelope, independent minimal verifier (Appendix O) | Proposed | Engineering before features vs the artefact buyers can check |
+| **049** | Local tile transparency log with witness cosignatures; optional public anchoring with trusted timestamp (Appendix O) | Proposed | Operational complexity vs offline third-party trail |
+| **050** | Verified-code policy: Rust-to-Lean extraction for kernel crates, pinned toolchains (Appendix O) | Proposed, spike S1 | Proof effort vs claims covering shipped code |
+| **051** | Constrained local adjudicator for ambiguous relationships, off unless it passes the Appendix O gate | Proposed, spike S2 | Recall on opaque schemas vs model management |
+| **052** | Incremental engine outside the Truth Plane for projections and reconciliation, differential-tested | Proposed, spike S4 | Continuous checks vs extra dependency |
+| **053** | Agent gateway hardening: policy completeness, strict implicit-flow tracking, adaptive red-team gate | Proposed | Slower autonomy vs measured safety |
+| **054** | Evidence signatures: Ed25519 plus ML-DSA hybrid, re-timestamp or re-sign plan | Proposed | Larger packs vs longevity |
+| **055** | Reproducible, attested releases with offline verification, fail-closed trust configuration | Proposed | Build discipline vs customer trust |
+| **056** | Claims policy: publish numbers only with protocol, corpus and date | Proposed | Fewer headlines vs credibility |
+| **058** | Compliance as evidence: machine-readable, regenerable control evidence; certification path SOC 2 Type II, then GovRAMP and FedRAMP 20x, then the Canadian assessment | Proposed | Early platform discipline vs cheaper certification later |
+| **059** | Residency cells: independent regional stacks, region-pinned keys, no default cross-cell path | Proposed | Operational duplication vs sovereignty requirements |
+| **060** | Event schema evolution: versioned event types, upcasting on read, no history rewrites, migration tests | Proposed | Upfront discipline vs unrecoverable schema debt |
+| **061** | Identity, authorisation and tenancy model: relationship-based access plus a policy language; options to be researched | Proposed, research first | Expressiveness vs verifiability |
+| **062** | Tax-engine strategy: certified engines behind a Tax Port for US and Canada, own rule packs for jurisdictions without one | Proposed, research first | Cost and lock-in vs coverage |
+| **063** | Event store: partitioned hash chains, valid and recorded time, database-enforced integrity (repo ADR `eng-0018`) | **Accepted, built** | One writer per partition and unmeasured scale vs a tamper-evident record |
+| **064** | First third-party dependency with `cargo deny`, `cargo audit` and kernel purity (repo ADR `eng-0019`) | **Accepted, built** | Wider trusted surface outside the kernel vs a production driver |
+| **065** | Event-sourced ledger (repo ADR `eng-0020`) | **Accepted, built** | Unmeasured simple form vs obvious correctness |
+| **066** | Erasure by crypto-shredding | Proposed | Key management vs erasure rights |
+| **067** | Verification-guided development (Lean executable specification plus differential testing) | Proposed, next build | Effort vs an independent oracle |
+| **068** | Authorisation Port with Cedar candidate (refines 061) | Proposed | A second dependency vs verified policy language |
+| **069** | Visible sync conflicts; merges as validated commands | Proposed | Complexity vs silent last-write-wins |
+| **057** | Maximo inventory and licence-usage evidence as the free first rung (`docs/adr/eng-0016`) | Accepted, built | Rule names unverified on real data vs a deliverable usable today |
+| **058** | Compliance as evidence: machine-readable, regenerable control evidence (Appendix O, U12) | Proposed | Early discipline vs cheaper certification |
+| **059** | Residency cells with region-pinned keys (Appendix O, U13) | Proposed | Duplication vs sovereignty |
+| **060** | Event schema evolution: versioned events, upcasting, no history rewrites | Proposed | Upfront discipline vs schema debt |
+| **061** | Identity, authorisation and tenancy model | Proposed, research first | Expressiveness vs verifiability |
+| **062** | Tax-engine strategy for US and Canada behind a Tax Port | Proposed, research first | Cost and lock-in vs coverage |
+| **063** | Event store: partitioned hash chains, two times, enforced by the database (repo ADR `eng-0018`) | Accepted, built | One writer per partition and unmeasured scale vs an auditable, tamper-evident record |
+| **064** | First third-party dependency with supply-chain gates and a kernel-purity rule (repo ADR `eng-0019`) | Accepted, built | Wider trusted surface outside the kernel vs a production database driver |
+| **065** | Event-sourced ledger: reference ledger decides, conditional appends, writer identity, verified recovery (repo ADR `eng-0020`) | Accepted, built | Simple clone-and-refold form is unmeasured vs obvious correctness |
+| **066** | Erasure by crypto-shredding: personal data encrypted per subject, keys outside the chain, chain hashes ciphertext | Proposed | Key management and read cost vs erasure rights on an immutable log |
+| **067** | Verification-guided development for kernels: executable Lean specification, differential testing of the Rust against it, proofs only for load-bearing invariants | Proposed, next build | Proof and harness effort vs an oracle independent of the code |
+| **068** | Authorisation Port with Cedar as the strong candidate; segregation of duties proved by policy analysis (refines 061) | Proposed | A second dependency vs a verified policy language |
+| **069** | Visible sync conflicts: offline merges are validated commands through the kernel; every divergence surfaced and explainable | Proposed | Product complexity vs silent last-write-wins |
 
 ---
 
@@ -816,6 +858,8 @@ Correctness (ledger conservation, reproducible reports, equivalence) / Time-to-v
 
 ## Appendix B. Sources and Evidence
 
+*Round 8 sources are listed in Appendix O.10.*
+
 Grades as in the header. Vendor, press and advisory-firm sources are treated as claims, not facts. Items marked "verify" must be re-checked before any external use.
 
 **Ingestion and semantics:** RIGOR (arXiv 2506.01232); LLM4VKG (IJCAI 2025); constraint-guided enterprise data mapping (arXiv 2608.24218); LLM schema matching papers (arXiv 2507.14376, 2601.20482); specification-driven architecture reconstruction (arXiv 2609.13929). **[M]**
@@ -859,6 +903,8 @@ Grades as in the header. Vendor, press and advisory-firm sources are treated as 
 ---
 
 ## Appendix C. Open Questions, Round Plan and Definition of Ready
+
+**Round 8 (2026-11-23) is recorded in Appendix O, which also holds the revised Definition of Ready (O.8) and prevails over the list below where they differ.**
 
 **Rounds done:** 1 (strategy, moat, beachheads), 2 (source systems, CDC, ontology reuse), 3 (legal gate, ledger kernel specification), 4 (agent governance, threat model, prognostic calibration, evaluation), 5 (unblocking, mobile and field architecture, Data Doctor, post-quantum profile, ingestion spike), 6 (economics and go-to-market; now parked), 7 (product depth and innovation: period close, classification projections, rules as code, Business Twin, Maintenance Decision Engine, governed semantic layer, Connectivity Fabric, technician copilot, deterministic simulation testing).
 
@@ -1122,7 +1168,10 @@ CONSTANTS
   Guarded = {a1}
 INVARIANTS TypeOK Conservation GuardInv PendingExact PostedExact
 PROPERTY LegalMove
+CHECK_DEADLOCK FALSE
 ```
+
+*Amendments 1 and 2 (applied 2026-11-23).* `CHECK_DEADLOCK FALSE` is required: without it TLC stops with "Deadlock reached" once every transfer id is finished. Counting convention: as indented above, `Post(i) \/ Void(i)` are evaluated inside the `\E d, c, amt` quantifier, so TLC's generated-state figure (713,185) counts each application 18 times; the distinct-state graph is unchanged. The text is deliberately not re-indented, so the recorded counts stay reproducible (the repository test `generated_state_count_reproduces_tlcs_number_under_its_counting_convention` pins this).
 
 Run with: `java -cp tla2tools.jar tlc2.TLC -deadlock -config Ledger.cfg Ledger.tla`.
 
@@ -1418,6 +1467,8 @@ Ask for the report and for an annual subscription: at what price would this be s
 
 ## Appendix J. Ingestion Spike v0: Method and Results (synthetic data)
 
+> **Amendment 4 (2026-11-23): this synthetic result does not transfer.** Reimplemented on real Apache OFBiz data, the heuristic below has held-out recall 0.25 (not 0.96) because its "meaningful share of key space" filter discards real relationships; precision 0.53. Inclusion alone: precision 0.12. The two-tier design (dictionary first, then scored inference with provenance and review queue) measured held-out precision 0.86 and recall 0.82 on OFBiz; see `docs/research/fk-discovery.md`, eng-0007 to eng-0009, and Appendix O (U3) for the current method and evaluation protocols.
+
 **Purpose.** Move forward without a customer schema by testing the central difficulty of direct-database ingestion: finding relationships when none are declared, and rejecting wrong mappings with an accounting oracle. **This is synthetic evidence built by us; it demonstrates a mechanism and shows where it is weak. It does not predict performance on real schemas (RK37).**
 
 **Method.** A generator built a mini ERP and EAM database with 11 tables (locations, assets, items, vendors, accounts, work orders, purchase orders and lines, journal lines, labour, inventory), cryptic table and column names (T01 to T11, C1 onward) and no declared foreign keys. Eleven true foreign keys were recorded as ground truth. Discovery used inclusion dependencies (a child column's values contained in a unique parent column of the same type), with and without extra heuristics (the child must use a meaningful share of the parent's key space; ambiguous parents go to review). Two key styles were generated: prefixed text keys and plain numeric surrogate keys. A Constraint Oracle checked, per period, that signed journal amounts sum to zero under three candidate mappings of the debit and credit columns.
@@ -1498,6 +1549,8 @@ Grades as in the header. These facts come from official pages where noted and ot
 
 ## Appendix M. Period-Close Kernel: Specification v0 and Checked Results
 
+> **Amendment 3 (2026-11-23):** the Lean artefacts below were re-checked on Lean 4.35.0 (`formal/lean/ClosedPeriod.lean`, `LedgerConservation.lean`); the `[checked]` marks refer to that version. `List.mem_cons_self` no longer compiles on current Lean and is replaced by `by simp`.
+
 **Purpose.** The state machine that controls when accounting periods close, reopen and accept adjustments. It is where real ERPs most often lose audit trails, so it is specified and checked before any code exists.
 
 **Rules**
@@ -1540,7 +1593,7 @@ theorem periodTotal_other (p : Nat) (new : List PEntry) (h : ∀ e ∈ new, e.pe
   induction new with
   | nil => rfl
   | cons e t ih =>
-    have he : e.period ≠ p := h e (List.mem_cons_self e t)
+    have he : e.period ≠ p := h e (by simp)
     have ht : ∀ x ∈ t, x.period ≠ p := fun x hx => h x (List.mem_cons_of_mem e hx)
     simp [periodTotal, he, ih ht]
 
@@ -1686,3 +1739,249 @@ PROPERTY A1_ClosedImmutable A2_ReopenApproved A3_ReopenOrder
 **Interpretation.** The result shows headroom over a simple rule and that constraint programming handles skills, windows, precedence and parts constraints with no special effort. It does not show real-world gains: the baseline is deliberately simple, there are no shift calendars or travel times, real planners use better heuristics, and the data is synthetic. Real evaluation uses the Business Twin on the customer's own history and the planner's actual schedules.
 
 **Next steps.** Add shift calendars, travel, multi-skill crews, criticality from risk estimates, spare-parts availability and uncertainty in durations; compare against a stronger heuristic and against recorded human schedules; study joint optimisation with spare-parts stocking.
+
+---
+
+## Appendix O. Round 8: Gap Closure, Competitive Update and Design Upgrades (normative; v1.0-rc1)
+
+**Status and precedence.** This appendix is normative. Where it conflicts with Sections 0 to 12 or Appendices A to N, this appendix prevails until its content is folded into those sections at design freeze (O.9). It was written on 2026-11-23 on top of the repository baseline (arc42 v0.8 plus the 19 amendments in `arc42-amendments.md`). **Lineage warning:** earlier chats produced later arc42 versions (v0.9 and a v1.0 draft) that are *not* in this repository. If that file exists, it must be merged before freeze; nothing here contradicts it knowingly, but it has not been read.
+
+**Method and honesty about evidence.** Twenty-three web searches on 2026-11-23 to 2026-12-04 targeted every topic that a term-coverage scan of v0.8 found missing or thin (SAP and Palantir migration tooling, LLM-based key discovery, transparency logs, incremental computation, Rust-to-Lean verification, agent-security evaluations, AI Act timing, IBM's own AI and lifecycle position, "Maximo alternative" competitors, IBM's customisation tooling and Java 17 migration guidance). Sources are in O.10. Vendor and competitor statements are graded **[V]** and are claims, not facts. The only measurements in this document that we produced ourselves are the repository's (CI, TLC, Lean, `bench-fk`); the sandbox re-ran them on 2026-11-23 (106 tests, three TLC specs at the recorded state counts, two Lean files compile). Nothing here has been tried on a real Maximo database.
+
+### O.0 What Round 8 built (product, not paper)
+
+Research is only useful if it changes what a buyer sees. Round 8 produced one new capability, built, tested and in the repository, and a design that follows from it.
+
+**Built: `sov inventory` (ADR eng-0016).** From the same read-only Maximo database export the tool already accepts, it reports (1) the customisations a move to MAS 9.1 must handle: custom Java classes on objects, fields and actions, fields using the TEXT search type that MAS does not support, JavaScript, Jython, Rhino-style and JDK-internal scripts, JMS and SOAP endpoints, and inventory counts of scripts, launch points, actions, escalations, workflows and interfaces; and (2) **licence-usage evidence**: how many enabled users were active within 90, 180 and 365 days of an explicit reference date, with failed logins excluded, user identifiers never printed, and every window marked inconclusive unless the login log reaches back that far. A rule whose table or column is missing is listed as *not assessable*, never as zero. Output is deterministic with a digest. 17 data-driven rules, 49 profiler and 13 CLI tests, ground-truth tests against a generated export, full CI gate green.
+
+**Why it matters competitively (graded).**
+- IBM's own customisation detector dates from 2013 and does not detect user-interface or bean-class customisations; IBM sells a 5 to 7 week paid assessment **[V]**. A free, offline first look in minutes is a different offer from the incumbents' migration-speed claims.
+- Advisers call licence conversion to AppPoints opaque and negotiated **[V]**. Usage evidence gives the *buyer's finance and procurement side* a reason to run the tool, not only the migration lead. Two champions per account is a stronger wedge than one.
+- Rules are data, so the catalogue can grow from real exports and partner contributions (M7) without code changes.
+- Honest absence (not assessable, inconclusive, heuristic) is cheap for us and hard for a consultancy selling certainty to copy.
+
+**What it does not prove.** It has never run on a real Maximo export (RK37). Table and column names follow IBM's documented dictionary; the first real export decides which survive. Class-prefix and substring detection is heuristic. Java source, UI and report customisations need file access and are out of reach of a database export. Whether buyers value it is a hypothesis until a prospect runs it.
+
+### O.0a Browser demo (built 2026-11-26)
+
+`sov inventory` also runs in a browser (`sov-wasm`, `site/demo`, ADR eng-0017): about 185 KB of WebAssembly, the same code as the command line, a single-file page whose security policy blocks all network access (a visitor can press a button and watch the browser refuse a request), a byte-parity self-check in the build, and a headless-Firefox test of the sample, the file picker and the network block. It is the shareable form of Rung 0. Untested on Chrome, Safari and phones; large-file speed unmeasured; **not to be published widely until counsel has reviewed the evaluation notice (eng-0015).**
+
+### O.0b Built versus left (honest, 2026-11-26)
+
+| Layer | Built and checked | Not built |
+|---|---|---|
+| Rung 0: first look | `sov profile`, `sov inventory`, `sov audit`, `sov demo`, browser demo; all on synthetic or open data | Validation on a real Maximo export; live connectors |
+| Verified core | Period controller, ledger contract, offline sync: models checked (TLC), two Lean proofs, reference code and simulation | Proofs about the shipped Rust (U2); the sync core in WebAssembly or on a phone |
+| Rung 1: proof | SHA-256 and deterministic report digests | Signed Evidence Pack, tamper-evident log, independent verifier (U1) |
+| Pilot readiness | Reproducible packaging, SBOM, smoke test | Signed release, licence verification, security review, pilot agreement |
+| Platform | The event store (F1) and the event-sourced ledger on it (F2): conditional appends, verified recovery, retry-safe, simulation- and concurrency-tested | Schema registry and upcasting (ADR 060), erasure (ADR 066), Lean executable specification (ADR 067), engine adapter, service and API, authentication, roles, multi-tenancy, observability, user interface, agent gateway |
+| ERP functions | Designed in this document (finance, procurement, inventory, EAM) | All application modules; reporting; integrations; localisation; payroll or HR if in scope |
+
+The built part is the trust core, the event store and the first rung. **Essentially none of the application layer exists**; that is the honest distance to an Oracle-class product, and why U14 puts the foundations first.
+
+### O.0c Event store, foundation F1 (built 2026-11-28)
+
+The first platform foundation exists and is tested against a real database (repo ADR eng-0018 and eng-0019). Events are immutable facts appended to **partitions**, each a **hash chain** (the format is pinned by vectors from an independent Python implementation and agreed by a Rust and a SQL implementation); callers give *valid time*, the store gives *recorded time* and never lets it go backwards; commands are atomic, idempotent and concurrency-checked. **The database enforces the rules itself**: no update, delete or truncate for any role, every insert must extend the chain with a correct hash, and the application role is least-privilege. Checks: one conformance suite run against the in-memory reference and PostgreSQL; tampering detected with the database's guards switched off (altered payload, deleted event, cut-off tail) by two independent verifiers; concurrent writers, racing optimistic writers and duplicate commands; a batch failing halfway leaves nothing; **three `kill -9` rounds of the whole database mid-write lost no acknowledged command and left no half-written batch** (2,282 commands, 4,563 events); deliberately breaking the schema or the hash format makes the suite fail. This is also the first third-party dependency (the PostgreSQL driver), admitted with `cargo deny`, `cargo audit` and a rule that kernel crates stay dependency-free, as eng-0003 required. **Not yet shown:** throughput and scale, power-loss survival on real storage, TLS, signatures and external head anchoring (without an anchored head, a perfectly consistent rewrite by an owner is invisible), the schema registry (ADR 060), and anything above the store.
+
+### O.0d Incumbent pain points observed by the founder
+
+Recorded 2026-11-28 from the founder's years with Oracle and Maximo; **not independently researched**, so each is stated as a design requirement with a test, not as a market fact.
+
+| # | Pain (as observed) | Cause named | Design response | Acceptance test (to build) |
+|---|---|---|---|---|
+| P1 | Systems stay outdated and upgrades are painful | Size of the code base; customisations bound to internals | Small verified kernel with modules behind versioned contracts; extension points are published, versioned contracts (F5); events upcast on read so new versions read old history (ADR 060); continuous release | A release never needs manual re-testing of customisations: a compatibility suite runs every published extension contract on every release, and breaking one fails the build |
+| P2 | Interfaces are dated | Interfaces grew around the legacy core | API-first: every capability is available through the same typed, versioned API the interface uses; machine-readable schemas and event streams; one design system; agent access through the same gateway (U5) | Every user-interface operation is reachable through the public API, checked by test; accessibility target to be set after research |
+| P3 | Mobile connection is weak | Online-first design with mobile added later | Offline-first field client on the same sync core whose merge properties are model-checked (ADR 028); deterministic, explainable conflict outcomes | A full shift of the Maximo field workflows completes offline and merges without data loss; the mobile client is built on the verified sync core, not beside it |
+
+### O.0e Round 9 (checkpoint cp2): research findings and what was built
+
+**Built: F2, the event-sourced ledger** (repo ADR eng-0020). The Ledger Port on the event store; the model-checked reference ledger makes every decision and only accepted operations are stored; appends are conditional on the partition position so concurrent writers cannot overspend a guarded balance; a rejection is returned only on a confirmed-current view; every writer has a unique identity so another writer's identical command is not mistaken for a retry; retries after an unknown outcome are recognised; opening the ledger re-proves the whole history. A deterministic simulation (24 seeds, 7,680 operations, a store failing before writing and after writing with the acknowledgement lost, 331 restarts) compares the ledger with the reference after every operation, and 8 real concurrent PostgreSQL connections never overspent a guarded account. **The simulation found two real design flaws** (stale rejections; identical commands from different writers treated as retries), both fixed; the stress test found a robustness gap (no backoff under contention), also fixed. Not measured: throughput. The reference ledger remains its own oracle until ADR 067 is built.
+
+**Academic findings (all [M]; verify before external use).**
+- *Ledger correctness.* A Lean formal semantics of double-entry accounting (J. Wiegley, August 2026) is used to bisimulate the production Ledger tool in testing; the Lean 4 project "Pacioli" argues for making illegal accounting states unrepresentable first and proving only load-bearing invariants; Kani proofs exist for a Rust double-entry core; a 2026 ACL paper (LeVer) and DeFi-in-Lean guides show an AI-writes-proofs, Lean-checks loop becoming routine. **Implication (U15, ADR 067):** adopt verification-guided development for the kernels: an executable Lean specification plus differential testing of the Rust against it.
+- *Event sourcing.* The best empirical study (25 engineers, 19 systems; Overeem et al., Journal of Systems and Software 2021) lists five challenges: event schema evolution, a steep learning curve, missing technology, rebuilding projections, and **data privacy** (immutable logs against erasure rights). Its advice: version events from the start, graduate to upcasting. **Implication (U16, ADR 066, ADR 060):** erasure by crypto-shredding (personal data encrypted per subject with keys held outside the chain; deleting the key erases the data while the chain, which hashes ciphertext, still verifies), plus an upcaster registry with replay tests against real payloads.
+- *Local-first and sync.* Eg-walker keeps an event graph of history (the shape of our event store); a September 2026 post from the Loro team argues CRDTs are not enough and the hard parts are engine-level (multi-document loading, partial sync, permissions, notifications). Classic coordination-avoidance results (invariant confluence, Bailis et al., 2015; **from prior knowledge, not retrieved this round, verify**) say which invariants survive uncoordinated merging: appends to a ledger do, "never below zero" does not and needs reservation or escrow. **Implication (U17, ADR 069):** in an ERP, offline merges are *validated commands* replayed through the kernel, not blind value merges, and every divergence is surfaced.
+- *Authorisation.* Cedar (AWS, open source) has a Lean-proven core, an SMT-based policy analyser that can prove that a policy change does not change who may do what, and a documented "verification-guided development" method (executable Lean model, differential random testing of the Rust, bugs found while modelling; effort reported in person-days). **Implication (U18, ADR 068):** an Authorisation Port with Cedar as the strong candidate, and segregation-of-duties rules proved by analysis rather than reviewed by hand. A second third-party dependency needs its own ADR and the supply-chain gates.
+
+**Competitive findings (all [V]).**
+- *SAP:* the Joule Work mobile app is generally available (a conversational mobile front end; I found no mention of offline field work); an implementation partner's October read is that agents are mostly piloted in finance while budgets still go to migration, with ECC maintenance ending in 2027; a patch day fixed vulnerabilities including two that turn ordinary business permissions into an attack path.
+- *Microsoft:* at Ignite (17 November 2026) Dynamics 365 moved into Copilot; "Dynamics 365 Activate" (19 November) is a legacy ERP and CRM migration offer aimed at SAP ECC estates; agentic ERP and an MCP server for finance and operations; partner summaries mention improved offline in the Field Service mobile app.
+- *IBM:* Maximo Mobile works offline but IBM's own ideas portal holds a June 2026 request for a warning when two people edit the same field offline versus on the desktop, i.e. conflicts are not made visible; open fixes concern sync failing on large sets of work orders and offline-created work orders lacking meter data until 9.1; Maximo 9.2 adds an assistant on mobile and offline visual inspection.
+- *TigerBeetle:* Apache-2.0, release 0.17.x (July 2026), a trillion-transaction scale test (March 2026), a simulator that runs the real database code; arc42 ADR 002 (TigerBeetle as the provisional ledger engine) remains plausible; the event-sourced ledger is the truth and an engine would be a derived, validated view.
+- *Pattern:* conversational mobile is now table stakes at SAP, Microsoft and IBM. **Our differentiator is offline-first with visible, explainable conflicts and merges checked by the kernel**, which IBM's own customers are asking for. Migration deadlines (SAP ECC 2027, Microsoft Activate) create windows for target-agnostic assurance; extending `sov inventory` and the Evidence Pack beyond Maximo to SAP ECC is a hypothesis (G24).
+
+| Gap | Finding | Design response | Status |
+|---|---|---|---|
+| G20 | Ledger evidence was model checks and tests; the reference ledger is its own oracle | Verification-guided development: executable Lean specification plus differential harness (U15, ADR 067) | F2 built with differential simulation against the reference; Lean specification **not built** |
+| G21 | Immutable log against erasure rights; HR and payroll carry personal data | Erasure by crypto-shredding (U16, ADR 066) | Designed |
+| G22 | Competitors' offline sync hides conflicts (IBM ideas portal) | Visible, explainable conflicts; merges as validated commands (U17, ADR 069) | Designed; sync lattices exist, product not built |
+| G23 | Authorisation weakest foundation; permission-as-attack-path at SAP | Authorisation Port with Cedar candidate; proved segregation of duties (U18, ADR 068) | Designed; research done; not built |
+| G24 | Migration deadlines open assurance windows beyond Maximo | Extend inventory and Evidence Pack to SAP ECC | Hypothesis |
+
+### O.1 What changed since v0.8 (one paragraph)
+
+The "nobody validates migrations" gap is closing: SAP now routes migration validation through Palantir **[V]**. Open research has moved relationship discovery to LLM-assisted pipelines with high benchmark scores **[M]**, but they send data to hosted models, which a sovereign deployment cannot do. Rust-to-Lean verification of *shipped code* is now production practice at Microsoft **[M/V]**, which makes our "verified" claim stronger if we move from verified *models* to verified *code*. Transparency-log infrastructure (tile-based, witnessed, file-system-backed) is mature enough to give our evidence a third-party-checkable trail even offline **[M]**. Agent-security results are mixed: capability and data-flow enforcement works when policies are complete and fails quietly when they are not **[M]**.
+
+### O.2 Gap register
+
+| # | Gap found in v0.8 | Finding (grade) | Design response | Status |
+|---|---|---|---|---|
+| G1 | Competitor migration validation was not in the map | SAP lists Palantir AIP as an endorsed migration app, with claimed 96% validation accuracy within hours, 99.8% within two weeks and 35%+ lower effort **[V]**; SNP and Palantir pair automated test-data selection with an auditability pitch **[V]**; Deloitte markets "years to months" **[V]** | Our difference is **independence and re-runnability**, not speed: a neutral, offline-verifiable Evidence Pack that works for any source and target (U1, ADR 048) | Designed |
+| G2 | Relationship discovery was statistics-only (F1 about 0.86 named, 0.70 opaque) | LLM-FK (ACL Findings 2026, multi-agent) reports F1 above 93% on its benchmarks; DBAutoDoc reports 96.1% weighted with statistics plus iterative LLM refinement **[M]**; benchmarks and metrics differ from ours, so no like-for-like claim is possible | **Constrained local adjudicator** that may only choose among statistically supported candidates, with provenance (U3, ADR 051) | Designed; unmeasured |
+| G3 | "Formally verified" meant verified *models* (TLA+, Lean) beside Rust, not the Rust itself | Aeneas translates safe Rust to pure Lean 4; Microsoft verifies SymCrypt Rust (SHA-3, ML-KEM, ML-DSA work) this way; agents may write proofs because the Lean kernel re-checks them **[M/V]**; an experience report documents toolchain drift and extraction limits **[M]** | **Verified-code refinement chain** for the Truth Plane and Period Controller kernels (U2, ADR 050) | Designed; feasibility spike S1 |
+| G4 | Evidence artefact had no tamper-evidence or third-party trail | Rekor v2 uses tile-based, witnessed logs and needs a timestamp authority, since v2 entries carry no inline time; a stale signing config can silently fall back to v1 **[M]**; Tessera supports a plain file-system backend; C2SP defines tlog-tiles, tlog-witness and tlog-policy **[M]** | **Evidence Pack v1** with a local tile log and witness cosignatures by the customer's auditor (U1, ADR 049) | Designed |
+| G5 | Continuous reconciliation and Business Twin had no incremental engine | DBSP gives a formal incremental semantics (Z-sets, lifting); Feldera is an open-source Rust implementation; Datalog on DBSP outperforms alternatives on incremental updates in one paper **[M]** | Use an incremental engine **outside** the Truth Plane for projections and reconciliation (U4, ADR 052) | Spike S4 |
+| G6 | Agent kernel design lacked adaptive evaluation and policy-completeness checks | CaMeL-style capability and data-flow control reports strong results on AgentDojo; one study found "normal" tracking left 23.1% attack success against 0% for a strict variant, because policy completeness is hard; another found a CaMeL-style gate on command sinks indistinguishable from baseline in its settings; adaptive-attack evaluation is now standard **[M]** | Reference-monitor kernel at **typed ERP effects**, deny by default, strict implicit-flow tracking, policy-completeness theorem, adaptive red-team as a release gate (U5, ADR 053) | Designed |
+| G7 | IBM's own AI position was thin in the map | MAS 9.1 (GA 24 Jun 2025) ships an AI Service, NL2OSLC and a Maximo agent that can run on open-weight models (gpt-oss-120b on one H100) **[V]**; 7.6.1 base support ended 30 Sep 2025, extended 30 Sep 2026, sustained to 31 Dec 2026 **[V]** (already in B2); advisers say AppPoint conversion is opaque and negotiated **[V]** | IBM is a credible on-premises AI competitor for those who *stay*; our wedge is the customers who are *leaving or hedging* and need proof either way (target-agnostic assurance) | Positioning updated |
+| G8 | Mid-market "Maximo alternative" vendors were not mapped | Facilio, L2L, Archdesk, OXmaint, Limble, eMaint all publish switching pitches; claimed migrations of 4 to 8 weeks; Limble lists an MCP integration and others list AI copilots **[V]** | MCP or agent access is **table stakes, not a moat**; compete on evidence, sovereignty and EAM depth (O.5) | Positioning updated |
+| G9 | Regulation timing was absent | EU AI Act: political agreement on the AI Omnibus 7 May 2026 moves Annex III high-risk obligations to 2 Dec 2027 and Annex I to 2 Aug 2028; some transparency duties still apply from 2 Aug 2026; formal adoption status to be verified **[M]** | Evidence Pack and the kernel audit log are designed to serve as record-keeping and human-oversight evidence for deployers; classification of our agents is a counsel question (Appendix K) | Mapped; counsel needed |
+| G10 | Release trust was not specified | Build and signing provenance is what customers verify before running a binary on sensitive data | Reproducible, attested, offline-verifiable releases (U6, ADR 055) | Designed |
+| G11 | Long-lived evidence outlives classical signatures | ML-DSA now has verified Rust implementation work in SymCrypt **[M/V]** | Hybrid signature suite and re-timestamping plan (ADR 054) | Designed |
+| G13 | No fast, free, offline first look at what a MAS move involves | IBM's customisation detector is from 2013 and misses UI and bean-class customisations; IBM sells a multi-week assessment; community guidance lists what to inventory (Java classes by type, scripts and launch points, integrations, TEXT search fields, Java 17 effects) **[V]** | **Built:** `sov inventory` readiness rules (ADR eng-0016) | Built on synthetic data; unvalidated on real exports |
+| G14 | Licence leverage was not a use case | AppPoints conversion is described as opaque and negotiated **[V]**; the login log holds the usage evidence | **Built:** usage evidence with explicit reference date and conclusiveness (ADR eng-0016) | Built on synthetic data |
+| G15 | Funded AI-native ERP challengers were not mapped | Rillet raised $100M at a $1B valuation (Aug 2026); Campfire, DualEntry, Light and Doss are also funded; all target mid-market finance and operations replacing NetSuite-class systems; an independent guide says none matches the breadth of NetSuite or Dynamics, and an analyst note says implementation trust and audit comfort decide ledger deals **[V]** | Do **not** fight on SaaS finance breadth. Our slice is asset-intensive, public-sector and sovereign buyers, offline field work and provable controls (U11) | Positioning decided |
+| G16 | Oracle's agentic move was not mapped | Oracle Fusion Agentic Applications (Mar and Apr 2026): 12 apps across ERP and SCM including a Cost Accounting Close workspace and a Maintenance Operations workspace, sold with role-based access, approvals and step-by-step traceability; release 26D adds a governed long-running agent runtime **[V]** | Oracle now claims agent governance and EAM-adjacent triage. Our difference must be what a log inside the vendor's own runtime cannot give: **independent, re-runnable proof**, sovereign and offline operation, and a price and weight the buyer can afford (U1, U2, U11) | Positioning updated |
+| G17 | Caribbean statutory and residency facts were thin | Trinidad and Tobago: e-invoicing model described as post-audit with no mandated format; records archive for six years and **archiving abroad is not allowed**; 12.5% VAT on non-resident digital services proposed from 1 March 2027; mandatory electronic filing through the revenue authority's system proposed; commentary says Barbados, Guyana and Trinidad and Tobago lack legal power to mandate e-invoicing; Jamaica is extending GCT to digital services **[V]** | **Residency by design** (U13): in-country deployment cells, region-pinned keys, no cross-border archive; jurisdiction rule packs as data with a change feed for budget-year changes (R27); verify each fact with the revenue authority before relying on it | Designed; facts unverified at source |
+| G18 | No certification roadmap for US and Canadian buyers | State and local US buyers use GovRAMP (formerly StateRAMP) and some accept its status in place of their own vendor reviews; some state RFIs require all data and processing inside US borders; federal uses FedRAMP; a Canadian cloud security assessment to Protected B exists for vendors; **FedRAMP 20x** replaces narrative controls with Key Security Indicators and requires machine-readable evidence that can be regenerated on demand, with at least 70% automated validation in the Moderate pilot, and at least one vendor reports 20x Moderate (Class C) **[M/V]** | **Compliance as evidence** (U12): the platform emits its own control evidence in machine-readable form from day one; certification path SOC 2 Type II, then GovRAMP and FedRAMP 20x, then the Canadian assessment (ADR 058) | Designed; no certification started |
+| G19 | Foundations a complete ERP cannot retrofit were incomplete | Scan of this document: authorisation model (one mention), event schema evolution over a ten-year life (none), tax-engine strategy (none), deployment cells and residency (one or two mentions), certification (none) | U14 and ADRs 058 to 062 | Designed |
+| G12 | Real Maximo data still missing | No new source; unchanged since amendment 9 | Remains the largest unvalidated risk (RK37). Obtain a Maximo trial or developer instance or a customer export; until then every Maximo claim stays **[H]** | **Open** |
+
+### O.3 Design upgrades
+
+**U1. Evidence Pack v1 (the first customer-visible artefact).** A deterministic, signed, re-runnable record of what the tool examined and concluded.
+- *Statement classes.* Every line is exactly one of: `observation` (counts, schema facts); `link` (a relationship with provenance `dictionary`, `inferred` or `adjudicated`, score, feature values and, if a model was used, its digest); `check` (an invariant result in exact fixed-point arithmetic); `replay` (rule-pack digest, result, differences); `limitation` (what was *not* examined, including every unsupported dictionary clause and the input access mode).
+- *Determinism.* Same inputs and tool build produce identical bytes. The report includes input digests, tool binary digest, source commit, pinned toolchain and the reproduction command; a proposed `--reproduce` option on the audit command regenerates the report and compares bytes. Today `sov-evidence` provides hashing only; canonical encoding and signing are added under ADR 048 and 054.
+- *Envelope and signatures.* DSSE-style envelope over a canonical encoding; signature suite per ADR 054; the verifier is a **separate minimal crate** (`sov-verify`) with no network, so an auditor does not have to trust the producer's code.
+- *Assurance levels, stated in the report.* L0 digest only; L1 signed; L2 appended to a local tile log with consistency proof; L3 checkpoint cosigned by an independent witness under a stated policy (the customer's auditor can be the witness); L4 additionally anchored in a public log with a trusted timestamp. Air-gapped sites stop at L3, and the report says so.
+- *What it cannot prove.* The truth of the source data, anything outside the access mode used (restored backup, export, replica or live read-only connection), or business correctness of customisations.
+
+**U2. Verified-code refinement chain.** For the kernel crates only (Truth Plane ledger, Period Controller, sync lattices): TLA+ model (behaviour, bounded) → Lean specification (properties for all inputs) → Aeneas-extracted Lean model of the *shipped Rust* with a refinement proof to the specification. Kernel crates follow stricter rules (safe Rust only, no dynamic dispatch or async in the verified core, integer arithmetic explicit). Agents may write proofs; the Lean kernel re-checks them, so soundness does not depend on the agent. Outside the kernels we use tests, deterministic simulation (ADR 046) and, where cheap, Kani or Verus. **Limits, stated plainly:** extraction covers a large subset of Rust, not all of it; proofs cover functions as extracted, not the compiler, operating system or hardware; panics appear as an error case that must be proved unreachable; toolchain drift between Charon, Aeneas and Lean is a known maintenance cost. First proof target: conservation (debits equal credits) for the posting transition of the in-memory reference ledger in `sov-ledger-port` (`mem.rs`), checked against the Appendix D specification.
+
+**U3. Relationship discovery v2.** Pipeline: dictionary (authoritative where it exists) → candidate generation → statistical scoring (existing) → **local adjudicator** → reconciler (existing, checks direction, cardinality and orphans in data) → human review queue. The adjudicator sees schema metadata and summary statistics (never raw rows unless the customer enables it), must choose among supplied candidates or abstain, must cite the evidence fields it relied on, and can never override a dictionary-declared link. Its prompt, model digest and output hash go into the Evidence Pack. Release gate: with the adjudicator on, held-out precision and recall must each be at least 0.80 under all three protocols of amendment 12 (within-corpus, leave-one-corpus-out, opaque names) and must beat the scoring-only baseline with a reported interval; otherwise the adjudicator ships off. **Do not compare with published LLM scores**; compare only on a shared benchmark. Target (hypothesis **[H]**): F1 at least 0.90 on named schemas and 0.80 on opaque.
+
+**U4. Incremental computation outside the trusted core.** Continuous reconciliation (stored versus derived balances), reporting projections and Business Twin deltas run on a DBSP-style incremental engine. The Truth Plane does not depend on it; every incremental result is differential-tested against a batch recompute and any mismatch fails the run. Licence and maintenance posture of the candidate engine are to be verified before adoption.
+
+**U5. Agent gateway as a reference monitor.** The Appendix G kernel is the single mediation point for effects on typed ERP objects (not shell or command sinks). Required properties: (1) deny by default; (2) every capability declares source, sink and data-flow labels; (3) **policy completeness**: a checked statement that no effect is reachable without a capability path and that each sink has a policy; (4) strict tracking of implicit flows by default; (5) approvals bound to a hash of the exact intent; (6) a kernel dry-run before commit; (7) replayable audit entries. Release gate: an **adaptive red-team** suite (attacker knows the defence) must show zero successful policy violations on the typed-effect set before any autonomy level is raised. Measure pass^k reliability (M6), not single runs.
+
+**U6. Reproducible, attested releases.** Customers receive a binary, a licence key (eng-0005) and: an SBOM, a build-provenance statement, a signature, and a verify command that works offline. Rule from the Rekor experience: **no silent fallbacks**. Trust roots and signing configuration are pinned; a missing timestamp authority or an expired configuration fails closed.
+
+**U7. Compliance mapping pack.** A short, versioned document mapping kernel logs, approvals and Evidence Packs to common deployer duties (record-keeping, human oversight, transparency) for the EU AI Act timeline in G9 and for Trinidad and Tobago data-protection requirements (Appendix L). It is not legal advice; counsel confirms classification.
+
+**U8. Claims policy.** We publish a number only with its protocol (amendment 12), corpus and date, and mark everything else **[H]**. This is both honesty and positioning: competitors publish accuracy and speed claims without protocols **[V]**.
+
+**U9. The wedge ladder (go-to-market design).** The product is sold as a sequence in which each rung earns the right to the next, and every rung is useful on its own: **Rung 0**, free or low-cost offline X-ray (`sov profile`, `sov inventory`): minutes, no vendor access, two champions (migration lead for scope, finance for licence evidence). **Rung 1**, Evidence Pack for migration assurance (U1): the neutral, re-runnable proof a steering committee or auditor can check, source- and target-agnostic. **Rung 2**, verified replay of balances and period close through the verified kernels (U2). **Rung 3**, the operational platform (ledger, period close, offline sync, agent gateway) for customers who choose to move. The strategy lesson of the research: incumbents win on breadth and references, so we do not compete on breadth; we make the first meeting cheap, the first deliverable checkable and the cost of saying yes small. Rung 0 exists today.
+
+**U11. Scope is the complete replacement; sequence is by dependency (D10).** The competitive research (G15, G16) shows two funded fronts: AI-native finance ERP (Rillet and peers, $100M-class rounds) and incumbents shipping governed agents into suites that already have breadth (Oracle, SAP). That does not change the scope; it changes what each wave must prove. Rules for the ten-year programme: (1) **foundations before modules**: build what cannot be retrofitted first (U14); (2) **every wave production-grade**, meaning certified, operable and supportable, not a demo; (3) **proof is the differentiator in every wave**: where Oracle offers a trace inside its own runtime, we offer independent, re-runnable evidence (U1), and where startups offer speed, we offer controls that are demonstrably correct (U2); (4) **breadth is bought with leverage, not headcount**: connectors, rule packs as data, and a verified kernel that new modules cannot break; (5) **honest horizon**: the binding constraints over ten years are funding, people and third-party certifications, not design.
+
+**U12. Compliance as evidence (20x-native).** The Evidence Pack machinery (U1) is extended so that security and operational control status is emitted in machine-readable form, regenerable on demand, with a human-readable rendering. Infrastructure is code; every control the platform claims has an automated validator whose result is a statement in the pack; reproducible builds and attested releases (U6) are inputs. Aim: meet the FedRAMP 20x pattern (machine-readable, regenerable, majority automated) by construction rather than by an annual document exercise, and reuse the same evidence for SOC 2 Type II and the Canadian assessment. This turns the cost of certification, the usual killer of small vendors, into a by-product of the architecture. **Hypothesis:** it shortens and cheapens authorisation; unproven until a first assessor reviews it.
+
+**U13. Residency by design.** The deployable unit is a **cell**: an independent stack (event store, projections, keys, evidence log) pinned to a country or region. No cross-cell data path exists by default; cross-cell aggregates are explicit, opt-in and carry the privacy rules of R14. Keys are region-pinned; backups and disaster recovery stay in-region; the Trinidad and Tobago cell can satisfy "no archiving abroad" and a US cell can satisfy US-only processing. Models run locally (ADR 006), so inference does not cross a border either. This is where sovereign-by-design beats hyperscaler-hosted suites and is a requirement, not an option, for several buyers.
+
+**U14. Foundations to lock before any module.** Items that cost years to retrofit, with where each stands.
+
+| # | Foundation | Decision or status |
+|---|---|---|
+| F1 | Persistent, append-only, bitemporal, hash-chained event store | ADR 003 accepted; **built and tested on PostgreSQL 16.16** (repo ADR eng-0018, crates `sov-eventstore` and `sov-eventstore-pg`); throughput, scale, power-loss survival, TLS, signatures and head anchoring still open |
+| F2 | Ledger Port with conformance suite against an engine | ADR 002; reference in memory built; **event-sourced ledger built and tested** (repo ADR eng-0020, crate `sov-ledger-es`); engine adapter (TigerBeetle) not built |
+| F3 | Event schema evolution over ten years: versioned event types, upcasting on read, never rewriting history, migration tests | **New: ADR 060** |
+| F4 | Identity, authorisation and tenancy: relationship-based access with a policy language, tenant and cell isolation, segregation of duties | Mentioned only; **New: ADR 061, evaluate options** |
+| F5 | Extension and customisation model that never touches the kernel (the Maximo lesson) | Principle only (quality attribute 5); needs a concrete model |
+| F6 | Jurisdiction rule packs as data, with generated tests and citations | R27, R33, S33 (evaluate Catala); Caribbean packs first |
+| F7 | Tax-engine strategy: integrate certified engines for United States and Canada indirect tax behind a Tax Port; build rule packs only where no engine exists | **New: ADR 062; not researched yet** |
+| F8 | Residency cells and region-pinned keys | **New: ADR 059** |
+| F9 | Evidence emission and compliance as evidence | U1, U12, **ADR 058** |
+| F10 | Observability, backup, restore and disaster-recovery objectives with drills | Mentioned (RPO and RTO appear); needs numbers and drills |
+
+**U10. Rule catalogue and partner channel.** Inventory rules are data with provenance (documented or heuristic, with a stated source). Next: a signed rule-pack format so system integrators and customers can contribute and version rules, and each real export improves the catalogue (M7). IBM's partner ecosystem (large integrators market MAS upgrades **[V]**) is both the likely channel and a risk: an assessment tool shortens billable assessment work, so the pitch to partners must be that it wins them the engagement and de-risks scoping, not that it replaces them.
+
+### O.4 New and changed architecture decisions (all provisional until founder review)
+
+| ADR | Decision | Status | Trade-off |
+|---|---|---|---|
+| **048** | Evidence Pack v1: statement classes, canonical deterministic encoding, DSSE-style envelope, independent minimal verifier crate | Proposed | Extra engineering before features vs the artefact buyers can check |
+| **049** | Local tile transparency log (tlog-tiles layout, file-system backend) with witness cosignatures under a stated policy; optional public anchoring with a trusted timestamp | Proposed | Operational complexity vs third-party-checkable trail offline |
+| **050** | Verified-code policy: Aeneas path for kernel crates, pinned toolchains, CI job `verify-code`; Kani or Verus elsewhere where cheap | Proposed, **spike first (S1)** | Proof effort and subset constraints vs claims that cover the shipped code |
+| **051** | Constrained local adjudicator for ambiguous relationships, off unless it passes the U3 gate | Proposed, spike S2 | Recall on opaque schemas vs model-management burden |
+| **052** | Incremental engine (DBSP-style) for projections and reconciliation, outside the Truth Plane, differential-tested | Proposed, spike S4 | Speed of continuous checks vs another dependency |
+| **053** | Agent gateway hardening: policy-completeness check, strict implicit-flow tracking, adaptive red-team release gate | Proposed | Slower autonomy increases vs measured safety |
+| **054** | Evidence signature suite: Ed25519 plus ML-DSA hybrid, re-timestamp or re-sign plan for long-lived packs; parameter set chosen at implementation | Proposed | Larger packs vs longevity |
+| **055** | Reproducible, attested releases with offline verification and fail-closed trust configuration | Proposed | Build discipline vs customer trust |
+| **056** | Claims policy (U8) | Proposed | Fewer headline numbers vs credibility |
+| **057** | Maximo inventory and licence-usage evidence as the free first rung (repository record `docs/adr/eng-0016`) | **Accepted, built** | Rule names unverified on real data vs a deliverable usable today |
+
+Existing records unchanged: ADR 032 (licensing route) remains open; eng-0005 to eng-0015 stand.
+
+### O.5 Competitive update
+
+| Competitor or group | What is new or confirmed (grade) | Our response | How we could lose |
+|---|---|---|---|
+| SAP with Palantir (and SNP, Deloitte) | Migration validation inside Palantir toward SAP targets, with hours-scale validation claims **[V]** | Source- and target-agnostic Evidence Pack; offline; independent witness | They extend validation to non-SAP sources, or auditors accept their reports as sufficient |
+| Tessera Labs, Trope and similar migration startups | Funded, vendor-agnostic migration automation (v0.8 map) **[V]** | Partner where they migrate into other systems; supply the proof layer | They add proof-style reporting or an EAM target |
+| IFS Cloud, HxGN EAM | Integrated ERP and EAM; IFS markets "no separate AI metering" against Maximo **[V]** | Price, weight, sovereignty, evidence | Integrated breadth and references win the buyer |
+| IBM MAS | Own AI Service, NL2OSLC, agent on open-weight models; AppPoints licensing; adviser ecosystem **[V]** | Target customers leaving or hedging; read-only X-ray before any commitment | IBM bundles AI and migration tooling so that staying is cheap |
+| Maximo-alternative CMMS vendors (Facilio, L2L, Archdesk, OXmaint, Limble, eMaint, MaintainX, Fiix) | Switching pitches, 4 to 8 week claims, copilots, one MCP integration **[V]** | Enterprise EAM depth plus proof; do not fight on SMB ease of use | Customers accept "good enough" and skip assurance |
+| LLM-assisted discovery tools (papers above) | Benchmark F1 above 90% with hosted models **[M]** | Local, constrained, provenance-logged adjudicator | Commoditised: any consultancy uses them |
+| Us | Solo, no real Maximo schema, no pilot, no references | Build U1 first; obtain real data; keep claims measured | Running out of time or credibility before the first reference |
+
+### O.6 Moat ranking (revised)
+
+| Rank | Moat | Time to matter | Copy difficulty | Evidence |
+|---|---|---|---|---|
+| 1 | **Evidence Pack and replay as the neutral proof format** (U1, M2, M5, M7) | Short | Medium: format is copyable, the corpus and verified replay are not | Demand signals **[V]**; our design **[H]** |
+| 2 | **Verified code, not just models** (U2, M1) | Long | High | Production precedent at Microsoft **[M/V]**; ours unproven |
+| 1b | **Free first rung with two champions** (`sov inventory`: migration scope and licence evidence, U9) | Immediate | Low to medium: any vendor can write rules, few will give them away offline or state absence honestly | Built; demand unproven **[H]** |
+| 3 | **Sovereign operation**: local adjudicator, offline verification, customer-held keys (M3) | Short | Medium: IBM and IFS offer on-premises variants | **[V]** |
+| 4 | **Policy-complete agent kernel** (U5, M6) | Medium | High if policy completeness is actually proved | Mixed research **[M]** |
+| 5 | **Ingestion and customisation catalogues** (M2, M7, M8) | Medium, compounds | High with real customers | **[H]** |
+| Not a moat | MCP exposure, copilots, "weeks not years" claims, LLM key discovery alone | | Low | **[V]** |
+
+### O.7 Disposition of amendments 1 to 19
+
+| # | Disposition |
+|---|---|
+| 1 | Applied in place (Appendix D configuration now has `CHECK_DEADLOCK FALSE`) |
+| 2 | Applied as a stated convention in place (Appendix D; the generated-state figure counts each `Post` or `Void` once per `d, c, amt` choice, 18 times). Not re-indented, so TLC's recorded counts stay valid |
+| 3 | Applied in place (Appendix M now uses `by simp` and names Lean 4.35.0) |
+| 4 | Applied in place (Appendix J caveat added) |
+| 5, 6, 11, 12, 13 | **Normative here:** two-tier discovery with provenance, reconciler stage, Maximo relationships from `MAXRELATIONSHIP` (parse first, report every unsupported clause), integer surrogate-key handling, named or opaque weight profiles, and evaluation protocols stated with every number (U3). Fold into Section 5 and Q31 at freeze |
+| 7 | Dates already correct in B2; input-mode order (restored backup, then replica, then live read-only) is normative; IBM-managed Maximo permits no direct production access |
+| 8, 18 | Verification ledger and pinned-toolchain policy are first-class (U2, U6); fold into Section 8 |
+| 9 | Definition of Ready updated in O.8 |
+| 10 | ADR rows added to Section 9 (048 to 056 here; eng-0005 to eng-0009 remain in `docs/adr`) |
+| 14 | Positioning as target-agnostic migration assurance first, replacement later, is confirmed and strengthened by G1 and O.5 |
+| 15, 16, 17, 19 | Stand as written; item 19 is extended by U5 |
+
+### O.8 Definition of Ready, revised
+
+Design freeze requires:
+1. **Real Maximo evidence (G12):** a `MAXRELATIONSHIP` export or Maximo-faithful trial or developer instance; until then Maximo accuracy is **[H]**. The same export must also include the inventory tables listed in `docs/EVALUATION-GUIDE.md` section 4b, so the rule names in `sov inventory` can be confirmed or corrected in one pass. A synthetic generator validates the parser only (amendment 4 shows synthetic results do not transfer).
+2. **Spike S1:** Aeneas pipeline feasibility on the `sov-ledger-port` reference ledger's posting transition (toolchain installs, extraction succeeds, one conservation lemma proved).
+3. **Spike S2:** adjudicator evaluated under the three protocols against the U3 gate.
+4. **Spike S3:** Evidence Pack v1 specification reviewed and a verifier built that reproduces a report byte for byte.
+5. **Spike S4:** incremental engine differential test against batch recompute on a synthetic month of postings; licence check.
+6. **Policy-completeness statement** (U5) written and checked in Lean or TLA+ for the Appendix G kernel.
+7. Counsel questions for G9 and U7 added to Appendix K.
+8. Merge of any later arc42 version (lineage warning).
+
+**Open questions after Round 8.** (7) Customer segment order across the Caribbean, Canada and the United States (scope is complete under D10; this sets only sequence and certification order). (8) Tax-engine integration versus build for United States and Canada (F7). (9) Authorisation model options (F4). (1) Which witness policy do auditors in Trinidad and Tobago and in Maximo shops accept; (2) can the verified-code chain handle the kernels' use of traits and iterators without rewrites; (3) licence and maintenance posture of the incremental engine; (4) whether small local models suffice for adjudication on opaque schemas; (5) formal adoption status of the AI Omnibus and its effect on agent classification; (6) whether SAP and Palantir publish a portable validation format.
+
+**Next rounds (unchanged from Appendix C):** 9 procurement, inventory and EAM domain designs; 10 intelligence plane detail; 11 Connectivity Fabric specification; 12 consolidation and freeze.
+
+### O.9 Folding plan (to remove the precedence note)
+
+At freeze: move U1 to Section 5 and 6 (new Scenario G: Evidence Pack issue and independent verification); U2 and U6 to Section 8; U3 to Section 5 (Profiler) and Q31; U4 to Section 5 (Intelligence plane); U5 to Appendix G; O.5 to Section 0.2; O.6 to Section 0.3; ADRs to Section 9; O.2 to Section 11 as risks (new risks: RK50 competitor validation parity, RK51 verified-code toolchain drift, RK52 adjudicator drift, RK53 policy incompleteness, RK54 evidence verifier trust).
+
+### O.10 Sources added in Round 8 (retrieved 2026-11-23; verify before external use)
+
+- SAP News, "SAP and Palantir enhance partnership with AI-supported data migration tooling" (May 2026) and SAPinsider on Palantir Foundry and AIP after Sapphire 2026 **[V]**; ERP Today on SNP and Palantir **[V]**; Deloitte webcast on Palantir-assisted ERP migration **[V]**.
+- arXiv 2603.07278 (LLM-FK, multi-agent foreign key detection; ACL Findings 2026) and arXiv 2603.23050 (DBAutoDoc) **[M]**; titles and metrics to be re-read before citing.
+- arXiv 2605.30106, Runtime Verification, "A Rust-to-Lean Verification Pipeline with AI Provers: An Experience Report" (May 2026) **[M]**; Microsoft Research, "Verifying Rust cryptography in SymCrypt, from standards to code" **[M/V]**.
+- Sigstore Rekor v2 documentation as described in NVIDIA AICR's contributor guide (tiles, yearly shards, witnessing, no inline timestamp, TSA required, silent v1 fallback risk); Sigstore "Rekor v2 GA" (2025-10-10); C2SP specifications tlog-tiles, tlog-witness, tlog-policy; Trillian-Tessera **[M]**.
+- DBSP (Budiu, Chajed, McSherry, Ryzhyk, Tannen, VLDB 2023); Feldera repository and crates.io `dbsp`; CEUR paper on dynamic Datalog as a higher-order DBSP program **[M]**.
+- Agent security: arXiv 2503.18813 (CaMeL), 2606.26479 (adaptive evaluation of out-of-band defences), 2607.05120 (agent data injection), 2610.20776 (INFUSE benchmark), 2605.26269 (AgentSecBench) **[M]**.
+- EU AI Act Digital Omnibus: Taylor Wessing, Stephenson Harwood, Proskauer (via JD Supra) and SCL summaries, May to June 2026 **[M]**; formal adoption to be confirmed against the Official Journal.
+- IBM: MAS 9.1.x lifecycle page; AI Service release notes (NL2OSLC, gpt-oss-120b on one H100); IBM Control Desk 7.6.1 lifecycle dates **[V]**; Redress Compliance on MAS licensing **[V]**.
+- Compliance: Thomson Reuters regulatory summary for Trinidad and Tobago (e-invoicing model, archiving rules), VAT Update and VATCalc on the 2027 budget digital-services VAT proposal and proposed mandatory e-filing, EY and press items on Jamaica and Caribbean e-invoicing powers **[V]**; GovRAMP (formerly StateRAMP) procurement overview from a US state agency and a state RFI amendment on US-only data residency **[V]**; FedRAMP 20x pages (Phase One pilot, Key Security Indicators, machine-readable packages, Phase Two completeness guidance) **[M]**; a vendor press release on a 20x Moderate (Class C) authorisation **[V]**; a vendor trust-centre page listing a Canadian cloud security assessment to Protected B **[V]**.
+- Round 9: J. Wiegley's Lean semantics of double-entry (Ledger mailing list, August 2026), the Lean 4 "Pacioli" accounting library and a Rust Kani proof module **[M]**; M. Overeem et al., "An empirical characterization of event sourced systems and their schema evolution" (arXiv 2104.01146; JSS 2021) **[M]**; Eg-walker (arXiv 2409.14252), the Loro post "CRDTs are not enough" (2026) **[M/V]**; Cedar papers (arXiv 2403.04651, 2407.01688) and the AWS open-source blog on Lean-verified development **[M]**; SAP news on release highlights Q3 2026 and an implementation partner's October 2026 summary, Microsoft Dynamics 365 blog posts of 17 and 19 November 2026, IBM ideas portal entries MASMOBILE-I-866 and I-896 and IBM fix readmes, TigerBeetle company and blog pages **[V]**.
+- Oracle: Fusion Agentic Applications announcements (24 March and 9 April 2026) and the Fusion Apps roadmap blog for release 26D **[V]**. AI-native ERP: TechCrunch and The Next Web on Rillet's Series C (Aug 2026), Sacra and erpresearch.com comparisons of Rillet, Campfire, DualEntry, Light and Doss, and a Sacra note on implementation trust **[V]**.
+- Competitor-authored pages: Facilio, L2L, Archdesk, OXmaint and IFS comparison pages **[V]**; treat every figure as a claim.

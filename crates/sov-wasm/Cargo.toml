@@ -1,0 +1,30 @@
+[package]
+name = "sov-wasm"
+description = "Browser build of `sov inventory`: the same code as the command line, compiled to WebAssembly, with a plain-integer interface (ADR eng-0017)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+sov-cli = { path = "../sov-cli" }
+sov-profiler = { path = "../sov-profiler" }
+
+# ADR eng-0017: the workspace forbids `unsafe_code`. Exporting functions from a WebAssembly module
+# needs the `no_mangle` attribute, which that lint also flags. This crate therefore denies the lint and
+# allows it in exactly one module (`abi`) that contains attributes only: no `unsafe` block, no pointer.
+[lints.rust]
+unsafe_code = "deny"
+missing_debug_implementations = "warn"
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"

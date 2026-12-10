@@ -24,3 +24,8 @@ Format: [MADR](https://adr.github.io/madr/). One file per decision, never rewrit
 | [eng-0013](eng-0013-toolchain-bump-to-1-99.md) | Pinned toolchain raised to Rust 1.99.1 | accepted |
 | [eng-0014](eng-0014-in-house-sha256.md) | SHA-256 implemented in-house, hashing only | accepted |
 | [eng-0015](eng-0015-evaluation-build-and-distribution.md) | The evaluation build and how it is distributed | accepted |
+| [eng-0016](eng-0016-maximo-inventory-and-usage-evidence.md) | Maximo customisation and MAS-readiness inventory, and licence-usage evidence | accepted |
+| [eng-0017](eng-0017-browser-demo-webassembly.md) | Browser demo in WebAssembly, and its one lint exception | accepted |
+| [eng-0018](eng-0018-event-store.md) | The event store: append-only, bitemporal, hash-chained, enforced by the database | accepted |
+| [eng-0019](eng-0019-first-third-party-dependency.md) | The first third-party dependency, and the supply-chain gates that come with it | accepted |
+| [eng-0020](eng-0020-event-sourced-ledger.md) | The ledger as events: decisions by the reference ledger, safety from conditional appends | accepted |

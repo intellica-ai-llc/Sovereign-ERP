@@ -121,6 +121,10 @@ pub enum LedgerError {
     },
     /// A balance would exceed `u64::MAX`.
     Overflow,
+    /// The backing store failed, so the call's outcome is unknown: it may or may not have been
+    /// recorded. Retrying the same call is safe; a persistent implementation recognises a retry of
+    /// something it already recorded. In-memory implementations never return this.
+    Unavailable(String),
 }
 
 impl fmt::Display for LedgerError {

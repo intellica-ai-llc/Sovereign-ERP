@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The page can load nothing and send nothing: no network at all (connect-src 'none'), no images or fonts
+     from elsewhere. WebAssembly needs 'wasm-unsafe-eval'. This is what lets us say, and a visitor verify,
+     that files chosen here never leave the machine. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<title>Maximo X-ray: runs entirely in your browser</title>
+<style>
+:root{--bg:#fff;--fg:#14202b;--mut:#5b6b79;--line:#d8e0e7;--acc:#0b5cab;--card:#f5f8fb;--hi:#b3261e;--med:#a15c00;--low:#2f6b3a;--ok:#0b6b3a}
+@media (prefers-color-scheme:dark){:root{--bg:#0f161d;--fg:#e6edf3;--mut:#9fb0be;--line:#27333f;--acc:#6db3f2;--card:#16202a;--hi:#ff8b82;--med:#f0b35a;--low:#7fd18d;--ok:#6fd49a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:24px 18px 64px}
+h1{font-size:1.6rem;margin:.2em 0 .1em}h2{font-size:1.05rem;margin:1.6em 0 .5em}
+.sub{color:var(--mut);margin:0 0 1em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:14px 0}
+.trust{border-left:4px solid var(--ok)}
+button{font:inherit;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:8px;padding:8px 14px;cursor:pointer}
+@media (prefers-color-scheme:dark){button{color:#0f161d}}
+button.alt{background:transparent;color:var(--acc)}button:disabled{opacity:.5;cursor:default}
+input[type=date]{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+#drop{border:2px dashed var(--line);border-radius:10px;padding:22px;text-align:center;color:var(--mut)}
+#drop.over{border-color:var(--acc);color:var(--fg)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+#out{white-space:pre-wrap;word-break:break-word;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:10px 0;min-height:3em}
+.sev-HIGH{color:var(--hi);font-weight:700}.sev-MEDIUM{color:var(--med);font-weight:700}.sev-LOW{color:var(--low);font-weight:700}.head{font-weight:700}.warn{color:var(--hi)}
+.small{font-size:.9rem;color:var(--mut)}code{background:var(--card);padding:1px 5px;border-radius:5px;border:1px solid var(--line)}
+#msg{min-height:1.4em}.err{color:var(--hi)}
+</style>
+</head>
+<body>
+<main>
+<h1>Maximo X-ray</h1>
+<p class="sub">See what a move from Maximo 7.6 to MAS 9.1 involves, and who really uses the licences, from a read-only database export. Evaluation build.</p>
+
+<div class="card trust">
+<strong>Nothing is uploaded.</strong> The analysis runs inside this page, in WebAssembly. The page's security policy blocks all network access, so it cannot send your files anywhere.
+<div class="row"><button class="alt" id="prove" type="button">Prove it: try a network request</button><span id="proof" class="small"></span></div>
+</div>
+
+<h2>1. Try it on sample data</h2>
+<p class="small">Generated, synthetic Maximo-shaped tables. Not real customer data.</p>
+<div class="row"><button id="sample" type="button" disabled>Run on the sample</button></div>
+
+<h2>2. Or analyse your own export</h2>
+<div id="drop">Drop your <code>.tsv</code> files here, or
+<input id="pick" type="file" multiple accept=".tsv,.TSV,text/tab-separated-values" style="margin-left:6px"></div>
+<div class="row"><label for="asof">Reference date for licence usage</label>
+<input id="asof" type="date"><span class="small">Explicit, so the same files always give the same report.</span></div>
+<div class="row"><button id="go" type="button" disabled>Analyse my files</button><span id="files" class="small"></span></div>
+<details class="small"><summary>Which tables does it read?</summary>
+<p>One tab-separated file per table, first line the column names, <code>\N</code> for empty: <code>MAXOBJECT</code>, <code>MAXATTRIBUTE</code>, <code>ACTION</code>, <code>AUTOSCRIPT</code>, <code>SCRIPTLAUNCHPOINT</code>, <code>ESCALATION</code>, <code>WFPROCESS</code>, <code>MAXIFACEIN</code>, <code>MAXIFACEOUT</code>, <code>MAXENDPOINT</code>, <code>MAXUSER</code>, <code>LOGINTRACKING</code>. Anything missing is listed as "not assessed", never counted as zero. Table and column names follow IBM's documented dictionary and have not yet been checked against a real export.</p></details>
+
+<div id="msg" class="small" role="status"></div>
+<div class="row"><button class="alt" id="copy" type="button" disabled>Copy report</button><button class="alt" id="dltxt" type="button" disabled>Download .txt</button><button class="alt" id="dljson" type="button" disabled>Download .json</button></div>
+<pre id="out" aria-live="polite">The report appears here.</pre>
+<p class="small">Evaluation build. The report lists names of configuration objects and counts only, never script source, row contents or user identifiers. It cannot see Java source, user-interface or report customisations, which are not in a database export. Detection by class name and text match is heuristic.</p>
+</main>
+<script>
+"use strict";
+const WASM_B64 = "__WASM_BASE64__";
+const $ = (id) => document.getElementById(id);
+let wasm = null, files = [], last = {text: "", json: ""};
+
+function fromB64(b64){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u;}
+function sendBytes(bytes, name){
+  const enc = new TextEncoder().encode(name);
+  for (const c of enc) wasm.sov_name_byte(c);
+  for (let i = 0; i < bytes.length; i += 4) {
+    const k = Math.min(4, bytes.length - i); let v = 0;
+    for (let j = 0; j < k; j++) v |= bytes[i + j] << (8 * j);
+    wasm.sov_data_bytes(v >>> 0, k);
+  }
+  wasm.sov_file_end();
+}
+function readOut(){
+  const n = wasm.sov_out_len(), b = new Uint8Array(n);
+  for (let i = 0; i < n; i++) b[i] = wasm.sov_out_byte(i);
+  return new TextDecoder().decode(b);
+}
+function analyse(useSample, asOf, json){
+  wasm.sov_reset();
+  if (useSample) wasm.sov_load_sample(); else for (const f of files) sendBytes(f.bytes, f.name);
+  for (const c of new TextEncoder().encode(asOf || "")) wasm.sov_as_of_byte(c);
+  const rc = wasm.sov_run(json ? 1 : 0);
+  return {ok: rc === 0, text: readOut()};
+}
+function show(text){
+  const out = $("out"); out.textContent = "";
+  for (const line of text.split("\n")) {
+    const span = document.createElement("span");
+    const word = line.trim().split(/[: ]/)[0];
+    if (/^(HIGH|MEDIUM|LOW)$/.test(line)) span.className = "sev-" + line;
+    else if (/^[A-Z][A-Z ,'()-]{6,}$/.test(line.split(" (")[0]) || /^(CUSTOMISATION|INVENTORY|NOT ASSESSED|LICENCE|WHAT THIS)/.test(line)) span.className = "head";
+    else if (/^WARNING/.test(line) || /NOT CONCLUSIVE/.test(line)) span.className = "warn";
+    span.textContent = line + "\n"; out.appendChild(span);
+  }
+}
+function enableOutputs(on){for (const id of ["copy","dltxt","dljson"]) $(id).disabled = !on;}
+function finish(useSample, asOf){
+  const t = analyse(useSample, asOf, false);
+  if (!t.ok) { $("msg").className = "err small"; $("msg").textContent = "Could not analyse: " + t.text; enableOutputs(false); return; }
+  $("msg").className = "small"; $("msg").textContent = "";
+  last.text = t.text; last.json = analyse(useSample, asOf, true).text;
+  show(t.text); enableOutputs(true);
+}
+function download(name, text, type){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+async function addFiles(list){
+  const picked = [];
+  for (const f of list) if (/\.tsv$/i.test(f.name)) picked.push({name: f.name, bytes: new Uint8Array(await f.arrayBuffer())});
+  files = picked;
+  $("files").textContent = picked.length ? picked.length + " file(s): " + picked.map((f) => f.name).join(", ") : "No .tsv files found";
+  $("go").disabled = !wasm || picked.length === 0;
+}
+async function init(){
+  try { wasm = (await WebAssembly.instantiate(fromB64(WASM_B64), {})).instance.exports; }
+  catch (e) { $("msg").className = "err small"; $("msg").textContent = "This browser could not start WebAssembly: " + e; return; }
+  $("sample").disabled = false; $("go").disabled = files.length === 0;
+}
+$("asof").value = new Date().toISOString().slice(0, 10);
+$("sample").onclick = () => { $("asof").value = "2026-11-23"; finish(true, "2026-11-23"); };
+$("go").onclick = () => finish(false, $("asof").value);
+$("pick").onchange = (e) => addFiles(e.target.files);
+const drop = $("drop");
+drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); addFiles(e.dataTransfer.files); };
+$("copy").onclick = async () => { try { await navigator.clipboard.writeText(last.text); $("msg").textContent = "Copied."; } catch (e) { $("msg").textContent = "Copy was blocked by the browser; select the text instead."; } };
+$("dltxt").onclick = () => download("maximo-xray-report.txt", last.text, "text/plain");
+$("dljson").onclick = () => download("maximo-xray-report.json", last.json, "application/json");
+$("prove").onclick = async () => {
+  $("proof").textContent = "Trying to reach https://example.com ...";
+  try { await fetch("https://example.com", {mode: "no-cors"}); $("proof").textContent = "The request went out. This should not happen; do not use this page."; }
+  catch (e) { $("proof").textContent = "Blocked by this page's security policy: the browser refused the request. Open your developer tools, Network tab, to confirm nothing was sent."; }
+};
+init();
+</script>
+</body>
+</html>

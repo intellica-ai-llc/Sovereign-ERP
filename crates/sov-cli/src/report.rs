@@ -159,7 +159,7 @@ pub fn render_text(r: &ProfileReport) -> String {
     out
 }
 
-fn json_str(s: &str) -> String {
+pub(crate) fn json_str(s: &str) -> String {
     let mut out = String::from("\"");
     for c in s.chars() {
         match c {
@@ -178,7 +178,7 @@ fn json_str(s: &str) -> String {
     out
 }
 
-fn json_list(items: &[String]) -> String {
+pub(crate) fn json_list(items: &[String]) -> String {
     format!(
         "[{}]",
         items

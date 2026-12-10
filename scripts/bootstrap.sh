@@ -2,7 +2,7 @@
 # Sets up a fresh Debian or Ubuntu machine (for example a brand-new Codespace) so that every command in
 # this repository works. Safe to run again: each step is skipped when already done.
 #
-#   bash scripts/bootstrap.sh              # system packages, Rust toolchain, TLC, then a self-check
+#   bash scripts/bootstrap.sh              # system packages, Rust toolchain, cargo-deny and cargo-audit, TLC, then a self-check
 #   bash scripts/bootstrap.sh --with-lean  # also install Lean (only needed for `cargo xtask lean`)
 #   bash scripts/bootstrap.sh --check      # only report what is installed (no changes)
 #
@@ -67,6 +67,17 @@ else
   channel="$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)"
   rustup toolchain install "$channel" --profile minimal --component rustfmt --component clippy
 fi
+
+# 2b. Supply-chain tools: the policy (ADR eng-0003, eng-0019) makes `cargo deny` and `cargo audit` CI gates.
+for tool in cargo-deny cargo-audit; do
+  sub="${tool#cargo-}"
+  if cargo "$sub" --version >/dev/null 2>&1; then
+    log "$tool already installed"
+  else
+    log "installing $tool (a few minutes the first time)"
+    cargo install --locked "$tool"
+  fi
+done
 
 # 3. Lean, only when asked.
 if [ "$WITH_LEAN" = 1 ] && ! command -v lean >/dev/null; then

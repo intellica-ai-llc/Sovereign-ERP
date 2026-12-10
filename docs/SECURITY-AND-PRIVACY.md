@@ -17,3 +17,5 @@ Limits you should know:
 - **Not a security control.** It reports on data; it does not protect it.
 
 Report a suspected vulnerability privately (see `SECURITY.md`). A named contact and disclosure timeline will be published before the first customer deployment.
+
+- **What `sov inventory` prints.** Names of configuration objects (business objects, fields, actions, scripts, endpoints) and counts. It does not print script source, row contents or user identifiers; login activity appears only as counts. Object and script names can still be sensitive to some customers, so review the report before sharing it.

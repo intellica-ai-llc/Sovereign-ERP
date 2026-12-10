@@ -1,41 +1,23 @@
 //! `sov demo`: a self-contained tour on a synthetic database. Deterministic by construction.
 
 use crate::load::Loaded;
-use crate::{report, CliError};
+use crate::{inventory, report, CliError};
 use sov_evidence::sha256;
 use sov_period_controller::{Command, PeriodController, PeriodId};
 use sov_profiler::audit::{balance_audit, BalanceSpec};
-use sov_profiler::synth::{maximo_shaped, Synthetic};
+use sov_profiler::readiness;
+use sov_profiler::synth::{maximo_governance, maximo_shaped, Synthetic, GOVERNANCE_AS_OF};
 use sov_profiler::table::Table;
+use sov_profiler::usage;
 use sov_sync::{EntryKind, Replica, ReplicaId};
 use std::fmt::Write as _;
 use std::path::Path;
-
-fn tsv(t: &Table) -> String {
-    let mut out = t
-        .columns
-        .iter()
-        .map(|c| c.name.as_str())
-        .collect::<Vec<_>>()
-        .join("\t");
-    out.push('\n');
-    for r in 0..t.row_count() {
-        let row: Vec<&str> = t
-            .columns
-            .iter()
-            .map(|c| c.values[r].as_deref().unwrap_or("\\N"))
-            .collect();
-        out.push_str(&row.join("\t"));
-        out.push('\n');
-    }
-    out
-}
 
 fn export(tables: &[Table], dir: &Path) -> Result<(), String> {
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     for t in tables {
         let path = dir.join(format!("{}.tsv", t.name));
-        std::fs::write(&path, tsv(t)).map_err(|e| format!("{}: {e}", path.display()))?;
+        std::fs::write(&path, t.to_tsv()).map_err(|e| format!("{}: {e}", path.display()))?;
     }
     Ok(())
 }
@@ -142,7 +124,28 @@ fn section_periods(out: &mut String) {
     );
 }
 
-pub fn run(export_to: Option<&Path>) -> Result<String, CliError> {
+fn section_inventory(out: &mut String) {
+    let _ = writeln!(
+        out,
+        "\n== 5. Customisation and MAS-readiness inventory, with licence-usage evidence (synthetic governance tables) =="
+    );
+    let tables = maximo_governance(1);
+    let found = readiness::assess(&tables);
+    let usage = usage::Day::parse(GOVERNANCE_AS_OF).map(|d| usage::assess(&tables, d));
+    let rows = tables.iter().map(Table::row_count).sum();
+    out.push_str(&inventory::render_text(&inventory::Inputs {
+        tables: tables.len(),
+        rows,
+        truncated: &[],
+        inventory: &found,
+        usage: usage.as_ref(),
+    }));
+}
+
+pub fn run(
+    export_to: Option<&Path>,
+    export_inventory_to: Option<&Path>,
+) -> Result<String, CliError> {
     let mut out = String::new();
     let _ = writeln!(
         out,
@@ -160,10 +163,22 @@ pub fn run(export_to: Option<&Path>) -> Result<String, CliError> {
             dir.display()
         );
     }
+    if let Some(dir) = export_inventory_to {
+        let governance = maximo_governance(1);
+        export(&governance, dir)?;
+        let _ = writeln!(
+            out,
+            "Exported {} governance tables to {} (try: sov inventory {} --as-of {GOVERNANCE_AS_OF})\n",
+            governance.len(),
+            dir.display(),
+            dir.display()
+        );
+    }
     section_profile(&mut out, &synth);
     section_audit(&mut out, &synth)?;
     section_sync(&mut out);
     section_periods(&mut out);
+    section_inventory(&mut out);
     let digest = sha256(out.as_bytes());
     let _ = writeln!(out, "\nDemo digest (SHA-256 of the text above): {digest}");
     Ok(out)
